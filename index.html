@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MINI SLOT V1.0</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Padauk', Tahoma, sans-serif;
+        }
+
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px 10px 44px 10px;
+            overflow-x: hidden;
+        }
+
+        /* --- Unified Max Width Container (350px) --- */
+        .unified-width {
+            width: 95%;
+            max-width: 350px;
+        }
+
+        /* --- Top Navigation / Auth Header --- */
+        .top-nav {
+            background-color: #151515;
+            border: 1px solid #333333;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .user-banner {
+            width: 100%;
+            background-color: #222222;
+            border: 1px solid #333333;
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #FFCC00;
+            min-height: 36px;
+            gap: 8px;
+        }
+
+        .user-left-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex-grow: 1;
+        }
+
+        .user-name-text {
+            font-weight: bold;
+            color: #ffffff;
+            text-align: left;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .user-right-slot {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .inline-login-btn {
+            background-color: #FFCC00;
+            color: #000000;
+            border: none;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .inline-login-btn:hover {
+            background-color: #e6b800;
+        }
+
+        .logout-mini-btn {
+            background-color: #333333;
+            color: #dddddd;
+            border: 1px solid #555555;
+            padding: 2px 7px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .logout-mini-btn:hover {
+            background-color: #444444;
+            color: #ffffff;
+        }
+
+        .header-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wallet-btn {
+            background-color: #1b5e20;
+            color: #ffffff;
+            border: 1px solid #2e7d32;
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 6px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            transition: background-color 0.2s;
+        }
+
+        .wallet-btn:hover {
+            background-color: #2e7d32;
+        }
+
+        .score-display {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 6px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #ffffff;
+            flex-grow: 1;
+        }
+
+        .gold-img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        /* --- Shared Showcase Row (Stacked Below User/Gold) --- */
+        .top-showcase-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 8px;
+            background-color: #141414;
+            border: 1px solid #2f2f2f;
+            border-radius: 10px;
+        }
+
+        .showcase-cells {
+            display: grid;
+            grid-template-columns: repeat(3, 54px);
+            gap: 6px;
+        }
+
+        .showcase-cell {
+            width: 54px;
+            height: 54px;
+            background-color: #222222;
+            border: 1px solid #444444;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .showcase-cell img {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .showcase-mult-box {
+            width: 66px;
+            height: 54px;
+            background-color: #222222;
+            border: 1px solid #FFCC00;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .showcase-mult-box img {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        @keyframes showcaseBounce {
+            0%, 100% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 0 0 rgba(255, 204, 0, 0);
+            }
+            50% {
+                transform: translateY(-3px) scale(1.06);
+                box-shadow: 0 0 10px rgba(255, 204, 0, 0.55);
+            }
+        }
+
+        .show-anim-1 {
+            animation: showcaseBounce 1.3s ease-in-out infinite;
+            animation-delay: 0s;
+        }
+
+        .show-anim-2 {
+            animation: showcaseBounce 1.3s ease-in-out infinite;
+            animation-delay: 0.14s;
+        }
+
+        .show-anim-3 {
+            animation: showcaseBounce 1.3s ease-in-out infinite;
+            animation-delay: 0.28s;
+        }
+
+        .show-anim-mult {
+            animation: showcaseBounce 1.3s ease-in-out infinite;
+            animation-delay: 0.42s;
+        }
+
+        /* --- Room Selection Lobby (List Style) --- */
+        .lobby-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 2px;
+        }
+
+        .lobby-title {
+            width: 100%;
+            background-color: #141414;
+            border: 1px solid #2f2f2f;
+            border-radius: 10px;
+            padding: 8px 12px;
+            color: #FFCC00;
+            font-size: 1.05rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .room-list {
+            list-style: none;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .room-item {
+            background-color: #181818;
+            border: 2px solid #333333;
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .room-item:hover {
+            border-color: #FFCC00;
+            background-color: #222222;
+        }
+
+        .room-item:active {
+            transform: scale(0.98);
+        }
+
+        .room-thumb {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            border-radius: 6px;
+            background-color: #222222;
+            padding: 4px;
+            flex-shrink: 0;
+        }
+
+        .room-name {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #FFCC00;
+        }
+
+        .lobby-bottom-text {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 95%;
+            max-width: 350px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #bbbbbb;
+            z-index: 40;
+            pointer-events: auto;
+        }
+
+        .lobby-bottom-text a {
+            color: #FFCC00;
+            text-decoration: underline;
+            font-weight: bold;
+        }
+
+        .lobby-bottom-text a:hover {
+            color: #ffe066;
+        }
+
+        /* --- Room Asset Download Progress Overlay --- */
+        .loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 180;
+            padding: 15px;
+        }
+
+        .loader-box {
+            background-color: #151515;
+            border: 2px solid #FFCC00;
+            border-radius: 12px;
+            padding: 20px 18px;
+            width: 100%;
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.35);
+            text-align: center;
+        }
+
+        .loader-room-title {
+            color: #FFCC00;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .loader-status {
+            color: #dddddd;
+            font-size: 0.85rem;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 14px;
+            background-color: #242424;
+            border: 1px solid #444444;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff8800, #FFCC00);
+            border-radius: 999px;
+            transition: width 0.15s ease-out;
+        }
+
+        .progress-percent {
+            color: #FFCC00;
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+
+        /* --- Login Modal Overlay --- */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 15px;
+        }
+
+        .login-box {
+            background-color: #151515;
+            border: 2px solid #FFCC00;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.4);
+            position: relative;
+        }
+
+        .close-login-btn {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            background: none;
+            border: none;
+            color: #888888;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .close-login-btn:hover {
+            color: #ffffff;
+        }
+
+        .login-title {
+            color: #FFCC00;
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            letter-spacing: 1.5px;
+        }
+
+        .input-group {
+            width: 100%;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            color: #aaaaaa;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 8px;
+            font-size: 0.95rem;
+            background-color: #222222;
+            border: 1px solid #444444;
+            color: #ffffff;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .login-input:focus {
+            border-color: #FFCC00;
+        }
+
+        .login-error {
+            color: #FF4444;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            text-align: center;
+            min-height: 18px;
+            font-weight: 500;
+        }
+
+        .login-btn {
+            background-color: #FFCC00;
+            color: #000000;
+            border: none;
+            width: 100%;
+            padding: 9px 0;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .login-btn:hover {
+            background-color: #e6b800;
+        }
+
+        .login-btn:active {
+            transform: scale(0.98);
+        }
+
+        .login-btn:disabled {
+            background-color: #555555;
+            color: #aaaaaa;
+            cursor: not-allowed;
+        }
+
+        .register-link {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .register-link a {
+            color: #FFCC00;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* --- Big Win Modal Overlay (Login Box Style) --- */
+        .win-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 190;
+            padding: 15px;
+        }
+
+        .win-box {
+            background-color: #151515;
+            border: 2px solid #FFCC00;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.4);
+            text-align: center;
+        }
+
+        .win-title {
+            color: #FFCC00;
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .win-amount-text {
+            font-size: 1rem;
+            color: #ffffff;
+            margin-bottom: 16px;
+            line-height: 1.5;
+            font-weight: bold;
+        }
+
+        .win-ok-btn {
+            background-color: #FFCC00;
+            color: #000000;
+            border: none;
+            width: 100%;
+            padding: 9px 0;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .win-ok-btn:hover {
+            background-color: #e6b800;
+        }
+
+        .win-ok-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* --- Rule Modal Overlay --- */
+        .rule-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.88);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 150;
+            padding: 15px;
+        }
+
+        .rule-box {
+            background-color: #151515;
+            border: 2px solid #FFCC00;
+            border-radius: 12px;
+            padding: 18px;
+            width: 100%;
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.35);
+            text-align: left;
+        }
+
+        .rule-title {
+            color: #FFCC00;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .rule-content {
+            font-size: 0.88rem;
+            color: #dddddd;
+            line-height: 1.55;
+            margin-bottom: 16px;
+            width: 100%;
+        }
+
+        .rule-content p {
+            margin-bottom: 8px;
+        }
+
+        .rule-ok-btn {
+            background-color: #FFCC00;
+            color: #000000;
+            border: none;
+            width: 100%;
+            padding: 9px 0;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .rule-ok-btn:hover {
+            background-color: #e6b800;
+        }
+
+        /* --- Alert Popup Box --- */
+        .alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            padding: 15px;
+        }
+
+        .alert-box {
+            background-color: #1a1a1a;
+            border: 2px solid #EF5350;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 260px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(239, 83, 80, 0.4);
+            text-align: center;
+        }
+
+        .alert-title {
+            color: #EF5350;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .alert-message {
+            font-size: 0.9rem;
+            color: #dddddd;
+            margin-bottom: 15px;
+            line-height: 1.3;
+        }
+
+        .alert-ok-btn {
+            background-color: #EF5350;
+            color: #ffffff;
+            border: none;
+            width: 100%;
+            padding: 8px 0;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        /* --- Loading Spinner --- */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 3px solid #000;
+            border-top: 3px solid transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- Slot Game Container --- */
+        .game-container {
+            display: none; /* Hidden until room is selected */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .game-nav-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .back-lobby-btn {
+            background-color: #222222;
+            color: #cccccc;
+            border: 1px solid #444444;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .back-lobby-btn:hover {
+            background-color: #333333;
+            color: #ffffff;
+        }
+
+        .rule-btn {
+            background-color: #222222;
+            color: #FFCC00;
+            border: 1px solid #FFCC00;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .rule-btn:hover {
+            background-color: #332b00;
+        }
+
+        .room-title {
+            width: 100%;
+            background-color: #141414;
+            border: 1px solid #2f2f2f;
+            border-radius: 10px;
+            padding: 8px 12px;
+            color: #FFCC00;
+            font-size: 1.25rem;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        /* --- Parent Board Container --- */
+        .board-parent {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        .grid {
+            flex: 3;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            aspect-ratio: 1 / 1;
+        }
+
+        .cell {
+            background-color: #222222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            overflow: hidden;
+        }
+
+        .cell img {
+            width: 78%;
+            height: 78%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .cell.spinning { animation: pulse 0.1s infinite alternate; }
+
+        .cell.winning {
+            border-color: #FFCC00;
+            box-shadow: 0 0 12px #FFCC00;
+            background-color: #443c08;
+            transform: scale(1.05);
+            z-index: 2;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            100% { transform: scale(1.05); opacity: 1; }
+        }
+
+        .mult-column {
+            flex: 1;
+            display: grid;
+            grid-template-rows: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .mult-cell {
+            background-color: #222222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #FFCC00;
+            overflow: hidden;
+        }
+
+        .mult-cell img {
+            width: 82%;
+            height: 82%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .mult-cell.spinning { animation: pulse 0.1s infinite alternate; }
+
+        .mult-cell.winning {
+            border-color: #FFCC00;
+            box-shadow: 0 0 12px #FFCC00;
+            background-color: #443c08;
+            transform: scale(1.05);
+            z-index: 2;
+        }
+
+        .bet-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .bet-label { font-size: 0.8rem; color: #cccccc; }
+
+        .bet-stepper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            gap: 6px;
+        }
+
+        .stepper-btn {
+            background-color: #222222;
+            color: #FFCC00;
+            border: 1px solid #444444;
+            width: 34px;
+            height: 34px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stepper-btn:hover { background-color: #333333; }
+
+        .bet-input {
+            width: 55%;
+            padding: 8px;
+            font-size: 1rem;
+            background-color: #151515;
+            border: 1px solid #444444;
+            color: #ffffff;
+            border-radius: 6px;
+            text-align: center;
+            outline: none;
+            font-weight: bold;
+        }
+
+        .message {
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            text-align: center;
+            min-height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .message.win { color: #66BB6A; font-weight: bold; }
+        .message.error { color: #EF5350; }
+
+        .spin-btn {
+            background-color: #FF4500;
+            color: #ffffff;
+            border: none;
+            width: 100%;
+            padding: 10px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 8px rgba(255, 69, 0, 0.3);
+        }
+
+        .spin-btn:hover { background-color: #ff571a; }
+        .spin-btn:disabled {
+            background-color: #552100;
+            color: #888888;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Top User + Gold Box -->
+    <div class="unified-width top-nav">
+        <div class="user-banner">
+            <div class="user-left-group" id="userLeftArea">
+                <span>User:</span>
+            </div>
+            <div class="user-right-slot" id="userSlotArea">
+                <button type="button" class="inline-login-btn" id="openLoginBtn">Login</button>
+            </div>
+        </div>
+
+        <div class="header-bar">
+            <a href="https://t.me/JellySue" target="_blank" class="wallet-btn">💰 ငွေသွင်းငွေထုတ်</a>
+            <div class="score-display">
+                <img src="images/gold.png" alt="Gold" class="gold-img">
+                <span id="score">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Stacked Below: Persistent Showcase Animation Box -->
+    <div class="unified-width top-showcase-row">
+        <div class="showcase-cells">
+            <div class="showcase-cell show-anim-1"><img class="showcase-5" src="images/5.png" alt="5"></div>
+            <div class="showcase-cell show-anim-2"><img class="showcase-5" src="images/5.png" alt="5"></div>
+            <div class="showcase-cell show-anim-3"><img class="showcase-5" src="images/5.png" alt="5"></div>
+        </div>
+        <div class="showcase-mult-box show-anim-mult"><img class="showcase-mult" src="images/500x.png" alt="500x"></div>
+    </div>
+
+    <!-- Room Selection Lobby (List Style) -->
+    <div class="unified-width lobby-container" id="lobbyContainer">
+        <div class="lobby-title">ကစားမည့် အခန်းကို ရွေးချယ်ပါ</div>
+        <ul class="room-list" id="roomList"></ul>
+        <div class="lobby-bottom-text" id="lobbyBottomText">
+            <a href="files/app.apk" download="app.apk">App (APK) ဒေါင်းလုဒ်ဆွဲရန် ဤနေရာကိုနှိပ်ပါ</a>
+        </div>
+    </div>
+
+    <!-- Room Asset Download Progress Modal -->
+    <div class="loader-overlay" id="loaderOverlay">
+        <div class="loader-box">
+            <div class="loader-room-title" id="loaderRoomTitle">ROOM 1</div>
+            <div class="loader-status" id="loaderStatus">Room data ဒေါင်းလုဒ်ဆွဲနေသည်...</div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-percent" id="progressPercent">0%</div>
+        </div>
+    </div>
+
+    <!-- Login Modal Overlay -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <button type="button" class="close-login-btn" id="closeLoginBtn">✕</button>
+            <div class="login-title">LOGIN</div>
+            <div class="input-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" autocapitalize="none" class="login-input" placeholder="Enter username">
+            </div>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" class="login-input" placeholder="Enter password">
+            </div>
+            <div class="login-error" id="loginError"></div>
+            <button type="button" class="login-btn" id="loginBtn">
+                <span id="btnText">LOGIN</span>
+                <div class="spinner" id="btnSpinner"></div>
+            </button>
+            <div class="register-link">
+                <a href="https://t.me/JellySue" target="_blank">အကောင့်ဖွင့်ရန်</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Big Win Modal Overlay (20x and above) -->
+    <div class="win-overlay" id="winOverlay">
+        <div class="win-box">
+            <div class="win-title">ဂုဏ်ယူပါတယ်</div>
+            <div class="win-amount-text" id="winAmountText">0 ပေါက်ပါသည်!</div>
+            <button type="button" class="win-ok-btn" id="winOkBtn">အိုကေ</button>
+        </div>
+    </div>
+
+    <!-- Game Rule Modal Overlay -->
+    <div class="rule-overlay" id="ruleOverlay">
+        <div class="rule-box">
+            <div class="rule-title">ဂိမ်းစည်းမျဉ်း / အကြောင်း</div>
+            <div class="rule-content">
+                <p>• လောင်းကြေး (- / +) ကို သတ်မှတ်ပြီး <b>SPIN</b> ကို နှိပ်၍ ကစားနိုင်ပါသည်။</p>
+                <p>• သတ်မှတ်လိုင်း (၃ တန်း သို့မဟုတ် ထောင့်ဖြတ်) တွင် ပုံ ၃ ပုံ တူညီပါက 10%, 20%, 50%, 100%, 120% အနိုင်ရရှိပါမည်။</p>
+                <p>• ညာဘက် ဆတိုး အလိုက် အနိုင်ရငွေကို တွက်ချက်ပေးပါမည်။</p>
+            </div>
+            <button type="button" class="rule-ok-btn" id="ruleOkBtn">အိုကေ</button>
+        </div>
+    </div>
+
+    <!-- Alert Popup Box -->
+    <div class="alert-overlay" id="alertOverlay">
+        <div class="alert-box">
+            <div class="alert-title">သတိပေးချက်</div>
+            <div class="alert-message" id="alertMessage">လိုင်းကျသွားပါသည်!</div>
+            <button type="button" class="alert-ok-btn" id="alertOkBtn">အိုကေ</button>
+        </div>
+    </div>
+
+    <!-- Main Game UI (Unified Width) -->
+    <div class="unified-width game-container" id="gameContainer">
+        <div class="game-nav-bar">
+            <button type="button" class="back-lobby-btn" id="backLobbyBtn">← အခန်းရွေးရန်</button>
+            <button type="button" class="rule-btn" id="openRuleBtn">ဂိမ်းစည်းမျဉ်း</button>
+        </div>
+        
+        <div class="room-title" id="roomTitle">ROOM 1</div>
+
+        <div class="board-parent">
+            <div class="grid" id="grid">
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+                <div class="cell"><img src="" alt="2"></div>
+            </div>
+
+            <div class="mult-column" id="multiplierColumn">
+                <div class="mult-cell"><img src="" alt="500x"></div>
+                <div class="mult-cell"><img src="" alt="500x"></div>
+                <div class="mult-cell"><img src="" alt="500x"></div>
+            </div>
+        </div>
+
+        <div class="bet-container">
+            <label class="bet-label" for="betInput">လောင်းကြေး သတ်မှတ်ရန် :</label>
+            <div class="bet-stepper">
+                <button type="button" class="stepper-btn" id="minusBtn">-</button>
+                <input type="number" id="betInput" class="bet-input" value="100" min="100" readonly>
+                <button type="button" class="stepper-btn" id="plusBtn">+</button>
+            </div>
+        </div>
+
+        <div class="message" id="message">
+            <span>💡</span> ကံစမ်းရန် SPIN ကိုနှိပ်ပါ!
+        </div>
+
+        <button class="spin-btn" id="spinBtn">SPIN</button>
+    </div>
+
+    <script>
+        const userLeftArea = document.getElementById('userLeftArea');
+        const userSlotArea = document.getElementById('userSlotArea');
+        const lobbyContainer = document.getElementById('lobbyContainer');
+        const lobbyBottomText = document.getElementById('lobbyBottomText');
+        const roomListEl = document.getElementById('roomList');
+        const gameContainer = document.getElementById('gameContainer');
+        const backLobbyBtn = document.getElementById('backLobbyBtn');
+        const roomTitleEl = document.getElementById('roomTitle');
+
+        const loaderOverlay = document.getElementById('loaderOverlay');
+        const loaderRoomTitle = document.getElementById('loaderRoomTitle');
+        const loaderStatus = document.getElementById('loaderStatus');
+        const progressFill = document.getElementById('progressFill');
+        const progressPercent = document.getElementById('progressPercent');
+
+        const winOverlay = document.getElementById('winOverlay');
+        const winAmountText = document.getElementById('winAmountText');
+        const winOkBtn = document.getElementById('winOkBtn');
+
+        const openRuleBtn = document.getElementById('openRuleBtn');
+        const ruleOverlay = document.getElementById('ruleOverlay');
+        const ruleOkBtn = document.getElementById('ruleOkBtn');
+
+        const loginOverlay = document.getElementById('loginOverlay');
+        const closeLoginBtn = document.getElementById('closeLoginBtn');
+        const alertOverlay = document.getElementById('alertOverlay');
+        const alertMessage = document.getElementById('alertMessage');
+        const alertOkBtn = document.getElementById('alertOkBtn');
+
+        const loginBtn = document.getElementById('loginBtn');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginError = document.getElementById('loginError');
+        const scoreEl = document.getElementById('score');
+
+        let socket = null;
+        let countdownTimer = null;
+        let secondsLeft = 10;
+        let currentUsername = "";
+        let currentPassword = "";
+        let isLoggedIn = false;
+        let currentRoom = null;
+        let pendingRoom = null;
+        let isLoadingRoom = false;
+
+        let score = 0;
+        let previousScore = 0;
+        let isSpinning = false;
+        let spinInterval = null;
+        let spinTimeout = null;
+        let activeBetAmount = 100;
+
+        // လိုအပ်သလို အများဆုံး စစ်မယ့် room_1 .. room_N အရေအတွက်ကို ပြောင်းနိုင်ပါတယ်
+        const MAX_SCAN_ROOMS = 20;
+
+        const roomAssetManifest = [
+            'i.png',
+            '1.png', '2.png', '3.png', '4.png', '5.png',
+            '1x.png', '2x.png', '5x.png', '10x.png',
+            '20x.png', '50x.png', '100x.png', '500x.png'
+        ];
+
+        const loadedRoomsCache = new Set();
+
+        function syncLobbyBottomText() {
+            const isLobbyVisible = lobbyContainer.style.display !== 'none' && gameContainer.style.display === 'none';
+            lobbyBottomText.style.display = isLobbyVisible ? 'block' : 'none';
+        }
+
+        async function checkRoomExists(folderName) {
+            const probeUrl = `images/${folderName}/i.png`;
+            try {
+                const res = await fetch(probeUrl, { cache: 'default' });
+                if (!res.ok) return false;
+                const contentType = (res.headers.get('content-type') || '').toLowerCase();
+                if (contentType.includes('text/html')) return false;
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function discoverAndRenderRooms() {
+            roomListEl.innerHTML = '';
+            const foundRooms = [];
+
+            for (let n = 1; n <= MAX_SCAN_ROOMS; n++) {
+                const folder = `room_${n}`;
+                const exists = await checkRoomExists(folder);
+                if (exists) {
+                    foundRooms.push({
+                        folder,
+                        label: `ROOM ${n}`,
+                        name: `Room ${n}`
+                    });
+                }
+            }
+
+            if (foundRooms.length === 0) {
+                roomListEl.innerHTML = `<li style="text-align:center; color:#888; font-size:0.85rem; padding:12px;">Room folder မတွေ့ရှိပါ။</li>`;
+                return;
+            }
+
+            foundRooms.forEach(room => {
+                const li = document.createElement('li');
+                li.className = 'room-item';
+                li.dataset.room = room.folder;
+                li.dataset.label = room.label;
+                li.innerHTML = `
+                    <img class="room-thumb" src="images/${room.folder}/i.png" alt="${room.name}">
+                    <span class="room-name">${room.name}</span>
+                `;
+
+                li.addEventListener('click', () => {
+                    if (isSpinning || isLoadingRoom) return;
+                    const roomFolder = li.dataset.room;
+                    const roomTitle = li.dataset.label;
+
+                    if (!isLoggedIn) {
+                        pendingRoom = { folder: roomFolder, label: roomTitle };
+                        loginError.textContent = '⚠️ ဂိမ်းကစားရန် အရင် Login ဝင်ပေးပါ။';
+                        loginOverlay.style.display = 'flex';
+                        return;
+                    }
+
+                    enterRoom(roomFolder, roomTitle);
+                });
+
+                roomListEl.appendChild(li);
+            });
+        }
+
+        function clearWinningHighlights() {
+            cells.forEach(cell => cell.classList.remove('winning', 'spinning'));
+            multCells.forEach(m => m.classList.remove('winning', 'spinning'));
+        }
+
+        function updateTopShowcaseImages(roomFolder) {
+            const symPath = roomFolder ? `images/${roomFolder}/5.png` : 'images/5.png';
+            const multPath = roomFolder ? `images/${roomFolder}/500x.png` : 'images/500x.png';
+
+            document.querySelectorAll('.showcase-5').forEach(img => {
+                img.src = symPath;
+                img.alt = '5';
+            });
+            document.querySelectorAll('.showcase-mult').forEach(img => {
+                img.src = multPath;
+                img.alt = '500x';
+            });
+        }
+
+        function setProgressUI(percent, statusText) {
+            const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+            progressFill.style.width = `${clamped}%`;
+            progressPercent.textContent = `${clamped}%`;
+            if (statusText) {
+                loaderStatus.textContent = statusText;
+            }
+        }
+
+        async function downloadRoomAssetsWithProgress(roomFolder, roomTitle) {
+            if (loadedRoomsCache.has(roomFolder)) {
+                return true;
+            }
+
+            isLoadingRoom = true;
+            loaderRoomTitle.textContent = roomTitle;
+            setProgressUI(0, 'Room data စစ်ဆေးနေသည်...');
+            loaderOverlay.style.display = 'flex';
+
+            const total = roomAssetManifest.length;
+            let completed = 0;
+
+            for (const fileName of roomAssetManifest) {
+                const url = `images/${roomFolder}/${fileName}`;
+                setProgressUI((completed / total) * 100, `ဒေါင်းလုဒ်ဆွဲနေသည်: ${fileName}`);
+
+                try {
+                    const res = await fetch(url, { cache: 'default' });
+                    if (res.ok) {
+                        const blob = await res.blob();
+                        if (typeof createImageBitmap === 'function') {
+                            try {
+                                const bitmap = await createImageBitmap(blob);
+                                if (bitmap && typeof bitmap.close === 'function') {
+                                    bitmap.close();
+                                }
+                            } catch (_) {}
+                        }
+                    }
+                } catch (_) {}
+
+                completed++;
+                setProgressUI((completed / total) * 100, `ဒေါင်းလုဒ်ပြီးစီးမှု (${completed}/${total})`);
+            }
+
+            loadedRoomsCache.add(roomFolder);
+            setProgressUI(100, 'ဒေါင်းလုဒ် ပြီးပါပြီ!');
+            await new Promise(resolve => setTimeout(resolve, 180));
+
+            loaderOverlay.style.display = 'none';
+            isLoadingRoom = false;
+            return true;
+        }
+
+        function renderUserSlot() {
+            if (!isLoggedIn) {
+                userLeftArea.innerHTML = `<span>User:</span>`;
+                userSlotArea.innerHTML = `<button type="button" class="inline-login-btn" id="openLoginBtn">Login</button>`;
+                document.getElementById('openLoginBtn').addEventListener('click', () => {
+                    loginError.textContent = '';
+                    loginOverlay.style.display = 'flex';
+                });
+            } else {
+                userLeftArea.innerHTML = `
+                    <span>User:</span>
+                    <span class="user-name-text" id="displayUsername">${currentUsername}</span>
+                `;
+                userSlotArea.innerHTML = `<button type="button" class="logout-mini-btn" id="logoutMiniBtn">ထွက်ရန်</button>`;
+                document.getElementById('logoutMiniBtn').addEventListener('click', () => {
+                    if (isSpinning || isLoadingRoom) return;
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.close();
+                    }
+                    isLoggedIn = false;
+                    currentUsername = "";
+                    currentPassword = "";
+                    currentRoom = null;
+                    score = 0;
+                    scoreEl.textContent = score;
+                    clearWinningHighlights();
+                    updateTopShowcaseImages(null);
+                    gameContainer.style.display = 'none';
+                    lobbyContainer.style.display = 'flex';
+                    syncLobbyBottomText();
+                    renderUserSlot();
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            sessionStorage.clear();
+            localStorage.clear();
+            score = 0;
+            scoreEl.textContent = score;
+            loginOverlay.style.display = 'none';
+            winOverlay.style.display = 'none';
+            ruleOverlay.style.display = 'none';
+            loaderOverlay.style.display = 'none';
+            lobbyContainer.style.display = 'flex';
+            gameContainer.style.display = 'none';
+            syncLobbyBottomText();
+            updateTopShowcaseImages(null);
+            renderUserSlot();
+            discoverAndRenderRooms();
+        });
+
+        closeLoginBtn.addEventListener('click', () => {
+            pendingRoom = null;
+            updateTopShowcaseImages(currentRoom);
+            loginOverlay.style.display = 'none';
+        });
+
+        winOkBtn.addEventListener('click', () => {
+            winOverlay.style.display = 'none';
+        });
+
+        // Open / Close Game Rule Modal
+        openRuleBtn.addEventListener('click', () => {
+            ruleOverlay.style.display = 'flex';
+        });
+
+        ruleOkBtn.addEventListener('click', () => {
+            ruleOverlay.style.display = 'none';
+        });
+
+        async function enterRoom(roomFolder, roomTitle) {
+            if (isLoadingRoom) return;
+            clearWinningHighlights();
+            await downloadRoomAssetsWithProgress(roomFolder, roomTitle);
+
+            currentRoom = roomFolder;
+            updateTopShowcaseImages(roomFolder);
+            roomTitleEl.textContent = roomTitle;
+            clearWinningHighlights();
+            lobbyContainer.style.display = 'none';
+            gameContainer.style.display = 'flex';
+            syncLobbyBottomText();
+            messageEl.className = 'message';
+            messageEl.innerHTML = '<span>💡</span> ကံစမ်းရန် SPIN ကိုနှိပ်ပါ!';
+            loadInitialRoomAssets();
+        }
+
+        backLobbyBtn.addEventListener('click', () => {
+            if (isSpinning || isLoadingRoom) return;
+            clearWinningHighlights();
+            currentRoom = null;
+            updateTopShowcaseImages(null);
+            gameContainer.style.display = 'none';
+            lobbyContainer.style.display = 'flex';
+            syncLobbyBottomText();
+        });
+
+        function loadInitialRoomAssets() {
+            cells.forEach(cell => {
+                renderSymbol(cell, '2');
+            });
+            multCells.forEach(m => {
+                renderMultiplier(m, 500);
+            });
+        }
+
+        alertOkBtn.addEventListener('click', () => {
+            alertOverlay.style.display = 'none';
+            isLoggedIn = false;
+            currentUsername = "";
+            score = 0;
+            scoreEl.textContent = score;
+            renderUserSlot();
+            gameContainer.style.display = 'none';
+            lobbyContainer.style.display = 'flex';
+            syncLobbyBottomText();
+            usernameInput.value = '';
+            passwordInput.value = '';
+            loginError.textContent = '⚠️ ဆက်သွယ်မှု ပြတ်တောက်သွားပါသည်။';
+            loginOverlay.style.display = 'flex';
+
+            resetGameState();
+        });
+
+        function resetGameState() {
+            isSpinning = false;
+            spinBtn.disabled = false;
+            minusBtn.disabled = false;
+            plusBtn.disabled = false;
+            betInput.disabled = false;
+            if (spinInterval) {
+                clearInterval(spinInterval);
+                spinInterval = null;
+            }
+            if (spinTimeout) {
+                clearTimeout(spinTimeout);
+                spinTimeout = null;
+            }
+            clearWinningHighlights();
+        }
+
+        function setLoginLoading(isLoading) {
+            if (isLoading) {
+                btnText.textContent = "Connecting...";
+                btnSpinner.style.display = "block";
+                loginBtn.disabled = true;
+                usernameInput.disabled = true;
+                passwordInput.disabled = true;
+            } else {
+                btnText.textContent = "LOGIN";
+                btnSpinner.style.display = "none";
+                loginBtn.disabled = false;
+                usernameInput.disabled = false;
+                passwordInput.disabled = false;
+            }
+        }
+
+        function startBgCountdown() {
+            secondsLeft = 10;
+            if (countdownTimer) clearInterval(countdownTimer);
+
+            countdownTimer = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft <= 0) {
+                    clearInterval(countdownTimer);
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.close();
+                    }
+                }
+            }, 1000);
+        }
+
+        loginBtn.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!username || !password) {
+                loginError.textContent = '⚠️ Username နှင့် Password ဖြည့်စွက်ပေးပါ!';
+                return;
+            }
+
+            loginError.textContent = '';
+            setLoginLoading(true);
+            startBgCountdown();
+
+            try {
+                socket = new WebSocket('ws://127.0.0.1:7799');
+
+                socket.onopen = () => {
+                    currentUsername = username;
+                    currentPassword = password;
+                    const payload = `login_${username}@${password}_0`;
+                    socket.send(payload);
+                };
+
+                socket.onmessage = (event) => {
+                    if (countdownTimer) clearInterval(countdownTimer);
+                    const response = event.data.trim();
+
+                    if (response === 'login_wrong') {
+                        loginError.textContent = '⚠️ Username သို့မဟုတ် Password မှားယွင်းနေပါသည်။';
+                        setLoginLoading(false);
+                        socket.close();
+                    } 
+                    else if (response.startsWith('login_')) {
+                        const parts = response.split('_');
+                        let finalUser = currentUsername;
+                        if (parts.length >= 3) {
+                            finalUser = parts[1] || currentUsername;
+                            const goldAmount = parseInt(parts[2], 10);
+                            
+                            if (!isNaN(goldAmount)) {
+                                score = goldAmount;
+                                scoreEl.textContent = score;
+                            }
+                        }
+
+                        currentUsername = finalUser;
+                        isLoggedIn = true;
+                        setLoginLoading(false);
+                        loginOverlay.style.display = 'none';
+                        renderUserSlot();
+
+                        if (pendingRoom) {
+                            const target = pendingRoom;
+                            pendingRoom = null;
+                            enterRoom(target.folder, target.label);
+                        }
+                    }
+                    else if (response.startsWith('spin_')) {
+                        handleServerSpinResponse(response);
+                    }
+                };
+
+                socket.onerror = () => {
+                    if (countdownTimer) clearInterval(countdownTimer);
+                    if (isLoggedIn) {
+                        alertMessage.textContent = '⚠️ Server နှင့် ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည်!';
+                        alertOverlay.style.display = 'flex';
+                    } else {
+                        loginError.textContent = '⚠️ Server သို့ ချိတ်ဆက်၍ မရပါ!';
+                        setLoginLoading(false);
+                    }
+                };
+
+                socket.onclose = () => {
+                    if (countdownTimer) clearInterval(countdownTimer);
+                    if (isLoggedIn) {
+                        alertMessage.textContent = '⚠️ Server Disconnect ဖြစ်သွားပါသည်!';
+                        alertOverlay.style.display = 'flex';
+                    }
+                };
+
+            } catch (err) {
+                if (countdownTimer) clearInterval(countdownTimer);
+                loginError.textContent = '⚠️ Connection Error ဖြစ်ပေါ်နေပါသည်။';
+                setLoginLoading(false);
+            }
+        });
+
+        const slotSymbolFiles = {
+            '1': '1.png',
+            '2': '2.png',
+            '3': '3.png',
+            '4': '4.png',
+            '5': '5.png'
+        };
+
+        const multiplierMap = {
+            '1': 1, '2': 2, '3': 5, '4': 10, '5': 20, '6': 50, '7': 100, '8': 500
+        };
+
+        const multiplierImageFiles = {
+            1: '1x.png', 2: '2x.png', 5: '5x.png', 10: '10x.png', 20: '20x.png', 50: '50x.png', 100: '100x.png', 500: '500x.png'
+        };
+
+        const betSteps = [100, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+
+        const cells = document.querySelectorAll('.cell');
+        const multCells = document.querySelectorAll('.mult-cell');
+        const betInput = document.getElementById('betInput');
+        const messageEl = document.getElementById('message');
+        const spinBtn = document.getElementById('spinBtn');
+        const minusBtn = document.getElementById('minusBtn');
+        const plusBtn = document.getElementById('plusBtn');
+
+        function getRoomAssetPath(fileName) {
+            return `images/${currentRoom}/${fileName}`;
+        }
+
+        function renderSymbol(cell, key) {
+            const fileName = slotSymbolFiles[key] || slotSymbolFiles['2'];
+            const imgSrc = getRoomAssetPath(fileName);
+            cell.innerHTML = `<img src="${imgSrc}" alt="${key}">`;
+            return imgSrc;
+        }
+
+        function renderMultiplier(multCell, multNum) {
+            const fileName = multiplierImageFiles[multNum] || multiplierImageFiles[1];
+            const imgSrc = getRoomAssetPath(fileName);
+            multCell.innerHTML = `<img src="${imgSrc}" alt="${multNum}x">`;
+        }
+
+        function checkDecimal(val) {
+            return val.includes('.') || val.includes(',');
+        }
+
+        minusBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            let currentVal = parseInt(betInput.value, 10) || 100;
+            let idx = betSteps.length - 1;
+            while (idx >= 0 && betSteps[idx] >= currentVal) idx--;
+            if (idx < 0) idx = 0;
+            betInput.value = betSteps[idx];
+        });
+
+        plusBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            let currentVal = parseInt(betInput.value, 10) || 100;
+            let idx = 0;
+            while (idx < betSteps.length && betSteps[idx] <= currentVal) idx++;
+            if (idx >= betSteps.length) idx = betSteps.length - 1;
+            betInput.value = betSteps[idx];
+        });
+
+        function checkWin(gridState) {
+            let winningLines = 0;
+            const winningIndices = new Set();
+            const winningMultIndices = new Set();
+
+            const lines = [
+                { cells: [0, 1, 2], mult: 0 },
+                { cells: [3, 4, 5], mult: 1 },
+                { cells: [6, 7, 8], mult: 2 },
+                { cells: [0, 4, 8], mult: 2 },
+                { cells: [2, 4, 6], mult: 0 }
+            ];
+
+            for (let line of lines) {
+                const [a, b, c] = line.cells;
+                if (gridState[a] && gridState[a] === gridState[b] && gridState[a] === gridState[c]) {
+                    winningLines++;
+                    winningIndices.add(a);
+                    winningIndices.add(b);
+                    winningIndices.add(c);
+                    winningMultIndices.add(line.mult);
+                }
+            }
+
+            return {
+                winningLines,
+                winningIndices: Array.from(winningIndices),
+                winningMultIndices: Array.from(winningMultIndices)
+            };
+        }
+
+        spinBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+
+            const rawVal = betInput.value.trim();
+            if (!rawVal || checkDecimal(rawVal)) {
+                messageEl.className = 'message error';
+                messageEl.innerHTML = '⚠️ ဒသမဂဏန်း ထည့်၍မရပါ!';
+                return;
+            }
+
+            activeBetAmount = parseInt(rawVal, 10);
+            if (isNaN(activeBetAmount) || activeBetAmount < 100 || activeBetAmount > score) {
+                messageEl.className = 'message error';
+                messageEl.innerHTML = '⚠️ လောင်းကြေး ပမာဏမမှန်ကန်ပါ!';
+                return;
+            }
+
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+                alertMessage.textContent = '⚠️ Server သို့ ချိတ်ဆက်မထားပါ!';
+                alertOverlay.style.display = 'flex';
+                return;
+            }
+
+            previousScore = score;
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            minusBtn.disabled = true;
+            plusBtn.disabled = true;
+            betInput.disabled = true;
+
+            clearWinningHighlights();
+            
+            messageEl.className = 'message';
+            messageEl.textContent = 'လှည့်နေသည်...';
+
+            const spinPayload = `spin_${currentUsername}@${currentPassword}_${activeBetAmount}`;
+            socket.send(spinPayload);
+
+            const symbolKeys = Object.keys(slotSymbolFiles);
+            const multKeys = Object.keys(multiplierMap);
+            cells.forEach(cell => cell.classList.add('spinning'));
+            multCells.forEach(m => m.classList.add('spinning'));
+
+            spinInterval = setInterval(() => {
+                cells.forEach(cell => {
+                    const randomKey = symbolKeys[Math.floor(Math.random() * symbolKeys.length)];
+                    renderSymbol(cell, randomKey);
+                });
+                multCells.forEach(m => {
+                    const randomMultKey = multKeys[Math.floor(Math.random() * multKeys.length)];
+                    renderMultiplier(m, multiplierMap[randomMultKey]);
+                });
+            }, 100);
+
+            if (spinTimeout) clearTimeout(spinTimeout);
+            spinTimeout = setTimeout(() => {
+                if (isSpinning) {
+                    if (spinInterval) {
+                        clearInterval(spinInterval);
+                        spinInterval = null;
+                    }
+                    clearWinningHighlights();
+
+                    alertMessage.textContent = '⚠️ Connection Timeout!';
+                    alertOverlay.style.display = 'flex';
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.close();
+                    }
+                }
+            }, 10000);
+        });
+        
+        function handleServerSpinResponse(response) {
+            const parts = response.split('_');
+            if (parts.length >= 3) {
+                if (spinTimeout) {
+                    clearTimeout(spinTimeout);
+                    spinTimeout = null;
+                }
+
+                setTimeout(() => {
+                    if (spinInterval) {
+                        clearInterval(spinInterval);
+                        spinInterval = null;
+                    }
+                    cells.forEach(cell => cell.classList.remove('spinning'));
+
+                    const gridString = parts[1];
+                    const newGold = parseInt(parts[2], 10);
+
+                    const finalGridState = [];
+                    for (let i = 0; i < cells.length; i++) {
+                        if (i < gridString.length) {
+                            const charCode = gridString.charAt(i);
+                            const mappedSymbol = renderSymbol(cells[i], charCode);
+                            finalGridState.push(mappedSymbol);
+                        }
+                    }
+
+                    const { winningLines, winningIndices, winningMultIndices } = checkWin(finalGridState);
+
+                    if (winningLines > 0) {
+                        winningIndices.forEach(idx => {
+                            cells[idx].classList.add('winning');
+                        });
+
+                        setTimeout(() => {
+                            multCells.forEach(m => m.classList.remove('spinning'));
+                            const rowMults = [];
+                            for (let j = 0; j < multCells.length; j++) {
+                                const multChar = gridString.charAt(9 + j);
+                                const multNum = multiplierMap[multChar] || 1;
+                                rowMults.push(multNum);
+                                if (multCells[j]) {
+                                    renderMultiplier(multCells[j], multNum);
+                                }
+                            }
+                            winningMultIndices.forEach(mIdx => {
+                                if (multCells[mIdx]) {
+                                    multCells[mIdx].classList.add('winning');
+                                }
+                            });
+
+                            let winAmount = 0;
+                            if (!isNaN(newGold)) {
+                                winAmount = newGold - (previousScore - activeBetAmount);
+                                score = newGold;
+                                scoreEl.textContent = score;
+                            }
+                            messageEl.className = 'message win';
+                            messageEl.innerHTML = `🎉 ${winningLines} လိုင်းတူပြီး ${winAmount} ပေါက်ပါသည်!`;
+
+                            const has20xOrAbove = winningMultIndices.some(mIdx => (rowMults[mIdx] || 0) >= 20);
+
+                            setTimeout(() => {
+                                if (has20xOrAbove) {
+                                    winAmountText.innerHTML = `🎉 ${winAmount} ပေါက်ပါသည်!`;
+                                    winOverlay.style.display = 'flex';
+                                }
+
+                                isSpinning = false;
+                                spinBtn.disabled = false;
+                                minusBtn.disabled = false;
+                                plusBtn.disabled = false;
+                                betInput.disabled = false;
+                            }, 450);
+                        }, 800);
+                    } else {
+                        multCells.forEach(m => m.classList.remove('spinning'));
+                        for (let j = 0; j < multCells.length; j++) {
+                            const multChar = gridString.charAt(9 + j);
+                            const multNum = multiplierMap[multChar] || 1;
+                            if (multCells[j]) {
+                                renderMultiplier(multCells[j], multNum);
+                            }
+                        }
+
+                        if (!isNaN(newGold)) {
+                            score = newGold;
+                            scoreEl.textContent = score;
+                        }
+                        messageEl.className = 'message';
+                        messageEl.innerHTML = '<span>😢</span> မထိပါဘူး၊ ထပ်ကြိုးစားပါ!';
+
+                        isSpinning = false;
+                        spinBtn.disabled = false;
+                        minusBtn.disabled = false;
+                        plusBtn.disabled = false;
+                        betInput.disabled = false;
+                    }
+                }, 1000);
+            }
+        }
+    </script>
+</body>
+</html>
