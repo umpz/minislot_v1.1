@@ -104,7 +104,7 @@
         }
 
         /* Ensure all foreground UI sits cleanly above the falling gold background */
-        body > :not(.gold-bg-layer):not(.win-gold-layer):not(.loader-overlay):not(.login-overlay):not(.win-overlay):not(.rule-overlay):not(.alert-overlay) {
+        body > :not(.gold-bg-layer):not(.win-gold-layer):not(.loader-overlay):not(.login-overlay):not(.win-overlay):not(.rule-overlay):not(.alert-overlay):not(.auto-spin-overlay) {
             position: relative;
             z-index: 1;
         }
@@ -822,6 +822,86 @@
             border-radius: 6px;
         }
 
+        /* --- Auto Spin Picker Popup Overlay --- */
+        .auto-spin-overlay {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.78);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 165;
+            padding: 15px;
+        }
+
+        .auto-spin-box {
+            background-color: #151515;
+            border: 2px solid #FFCC00;
+            border-radius: 12px;
+            padding: 18px 16px;
+            width: 100%;
+            max-width: min(90vw, 315px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 0 22px rgba(255, 204, 0, 0.35);
+            text-align: center;
+        }
+
+        .auto-spin-title {
+            color: #FFCC00;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .auto-spin-choices {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 7px;
+            width: 100%;
+        }
+
+        .auto-count-btn {
+            background-color: #222222;
+            color: #FFCC00;
+            border: 1.5px solid #FFCC00;
+            border-radius: 8px;
+            padding: 10px 0;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .auto-count-btn:hover {
+            background-color: #FFCC00;
+            color: #000000;
+        }
+
+        .auto-count-btn:active {
+            transform: scale(0.96);
+        }
+
+        .auto-cancel-btn {
+            background-color: #2a2a2a;
+            color: #cccccc;
+            border: 1px solid #444444;
+            border-radius: 7px;
+            width: 100%;
+            padding: 7px 0;
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .auto-cancel-btn:hover {
+            background-color: #383838;
+            color: #ffffff;
+        }
+
         /* --- Loading Spinner --- */
         .spinner {
             width: 16px;
@@ -1068,14 +1148,36 @@
             border-radius: 8px;
             letter-spacing: 2px;
             box-shadow: 0 4px 8px rgba(255, 69, 0, 0.3);
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
         }
 
         .spin-btn:hover { background-color: #ff571a; }
+
+        .spin-btn.auto-active {
+            background-color: #b71c1c;
+            box-shadow: 0 4px 10px rgba(183, 28, 28, 0.45);
+        }
+
+        .spin-btn.auto-active:hover {
+            background-color: #c62828;
+        }
+
         .spin-btn:disabled {
             background-color: #552100;
             color: #888888;
             cursor: not-allowed;
             box-shadow: none;
+        }
+
+        .spin-hint {
+            margin-top: 5px;
+            font-size: clamp(0.72rem, 3vw, 0.78rem);
+            color: #aaaaaa;
+            text-align: center;
+            line-height: 1.3;
         }
     </style>
 </head>
@@ -1176,7 +1278,7 @@
         <div class="rule-box">
             <div class="rule-title">ဂိမ်းစည်းမျဉ်း / အကြောင်း</div>
             <div class="rule-content">
-                <p>• လောင်းကြေး (- / +) ကို သတ်မှတ်ပြီး <b>SPIN</b> ကို နှိပ်၍ ကစားနိုင်ပါသည်။</p>
+                <p>• လောင်းကြေး (- / +) ကို သတ်မှတ်ပြီး <b>SPIN</b> ကို နှိပ်၍ ကစားနိုင်ပါသည်။ (ဖိထားလျှင် Auto Spin ရွေးနိုင်ပါသည်)</p>
                 <p>• သတ်မှတ်လိုင်း (၃ တန်း သို့မဟုတ် ထောင့်ဖြတ်) တွင် ပုံ ၃ ပုံ တူညီပါက 10%, 20%, 50%, 100%, 120% အနိုင်ရရှိပါမည်။</p>
                 <p>• ညာဘက် ဆတိုး အလိုက် အနိုင်ရငွေကို တွက်ချက်ပေးပါမည်။</p>
             </div>
@@ -1190,6 +1292,20 @@
             <div class="alert-title">သတိပေးချက်</div>
             <div class="alert-message" id="alertMessage">လိုင်းကျသွားပါသည်!</div>
             <button type="button" class="alert-ok-btn" id="alertOkBtn">အိုကေ</button>
+        </div>
+    </div>
+
+    <!-- Auto Spin Count Picker Modal -->
+    <div class="auto-spin-overlay" id="autoSpinOverlay">
+        <div class="auto-spin-box">
+            <div class="auto-spin-title">AUTO SPIN အကြိမ်ရေ ရွေးပါ</div>
+            <div class="auto-spin-choices">
+                <button type="button" class="auto-count-btn" data-auto-count="10">10</button>
+                <button type="button" class="auto-count-btn" data-auto-count="20">20</button>
+                <button type="button" class="auto-count-btn" data-auto-count="50">50</button>
+                <button type="button" class="auto-count-btn" data-auto-count="100">100</button>
+            </div>
+            <button type="button" class="auto-cancel-btn" id="autoCancelBtn">ပိတ်ရန်</button>
         </div>
     </div>
 
@@ -1236,6 +1352,7 @@
         </div>
 
         <button class="spin-btn" id="spinBtn">SPIN</button>
+        <div class="spin-hint">Auto လှည့်ရန် SPIN ခလုပ်ကိုဖိထားပါ</div>
     </div>
 
     <script>
@@ -1270,6 +1387,9 @@
         const alertMessage = document.getElementById('alertMessage');
         const alertOkBtn = document.getElementById('alertOkBtn');
 
+        const autoSpinOverlay = document.getElementById('autoSpinOverlay');
+        const autoCancelBtn = document.getElementById('autoCancelBtn');
+
         const loginBtn = document.getElementById('loginBtn');
         const btnText = document.getElementById('btnText');
         const btnSpinner = document.getElementById('btnSpinner');
@@ -1293,12 +1413,19 @@
         let winGoldFadeTimer = null;
         let winGoldRemoveTimer = null;
 
+        const roomAudioCache = new Map();
+
         let score = 0;
         let previousScore = 0;
         let isSpinning = false;
         let spinInterval = null;
         let spinTimeout = null;
         let activeBetAmount = 100;
+
+        let autoSpinRemaining = 0;
+        let autoSpinNextTimer = null;
+        let longPressTimer = null;
+        let longPressTriggered = false;
 
         function clearWinGoldTimers() {
             if (winGoldFadeTimer) {
@@ -1336,11 +1463,11 @@
                 img.alt = '';
                 img.className = 'win-falling-gold';
 
-                const size = 22 + (i % 5) * 8; // 22px .. 54px
+                const size = 22 + (i % 5) * 8;
                 const leftPercent = ((i * 37) % 94) + 2;
-                const duration = 2.2 + (i % 6) * 0.45; // 2.2s .. 4.45s
+                const duration = 2.2 + (i % 6) * 0.45;
                 const delay = -((i * 0.25) % duration);
-                const blurPx = 0.6 + (i % 4) * 0.53; // 0.6px .. 2.19px (subtle blur)
+                const blurPx = 0.6 + (i % 4) * 0.53;
                 const opacity = (0.35 + (i % 4) * 0.12).toFixed(2);
 
                 img.style.width = `${size}px`;
@@ -1368,6 +1495,20 @@
             });
         }
 
+        function getCachedRoomAudio(roomFolder, fileName) {
+            const key = `${roomFolder}/${fileName}`;
+            let audio = roomAudioCache.get(key);
+            if (!audio) {
+                audio = new Audio(`rooms/${roomFolder}/${fileName}`);
+                audio.preload = 'auto';
+                audio.addEventListener('error', () => {
+                    roomAudioCache.delete(key);
+                });
+                roomAudioCache.set(key, audio);
+            }
+            return audio;
+        }
+
         function stopRoomSound() {
             if (soundStopTimer) {
                 clearTimeout(soundStopTimer);
@@ -1387,14 +1528,18 @@
             stopRoomSound();
             if (!roomFolder || !fileName) return;
             try {
-                const audio = new Audio(`rooms/${roomFolder}/${fileName}`);
+                const audio = getCachedRoomAudio(roomFolder, fileName);
                 audio.loop = Boolean(loop);
-                audio.currentTime = 0;
+                try {
+                    audio.currentTime = 0;
+                } catch (_) {}
                 currentAudio = audio;
+
                 const playPromise = audio.play();
                 if (playPromise && typeof playPromise.catch === 'function') {
                     playPromise.catch(() => {});
                 }
+
                 if (durationMs > 0) {
                     soundStopTimer = setTimeout(() => {
                         if (currentAudio === audio) {
@@ -1416,11 +1561,11 @@
                 img.alt = '';
                 img.className = 'falling-gold';
 
-                const size = 22 + (i % 5) * 8; // 22px .. 54px
+                const size = 22 + (i % 5) * 8;
                 const leftPercent = ((i * 37) % 94) + 2;
-                const duration = 7 + (i % 7) * 1.8; // 7s .. 17.8s
+                const duration = 7 + (i % 7) * 1.8;
                 const delay = -((i * 1.45) % duration);
-                const blurPx = 0.6 + (i % 4) * 0.53; // 0.6px .. 2.19px (subtle blur)
+                const blurPx = 0.6 + (i % 4) * 0.53;
                 const opacity = (0.16 + (i % 4) * 0.05).toFixed(2);
 
                 img.style.width = `${size}px`;
@@ -1435,7 +1580,6 @@
             }
         }
 
-        // လိုအပ်သလို အများဆုံး စစ်မယ့် room_1 .. room_N အရေအတွက်ကို ပြောင်းနိုင်ပါတယ်
         const MAX_SCAN_ROOMS = 20;
 
         const roomAssetManifest = [
@@ -1510,9 +1654,7 @@
                         }
                     }
                 }
-            } catch (_) {
-                // Fallback to numeric scan if rooms/rooms.json is missing or invalid
-            }
+            } catch (_) {}
 
             if (foundRooms.length === 0) {
                 for (let n = 1; n <= MAX_SCAN_ROOMS; n++) {
@@ -1544,7 +1686,7 @@
                 `;
 
                 li.addEventListener('click', () => {
-                    if (isSpinning || isLoadingRoom) return;
+                    if (isSpinning || isLoadingRoom || autoSpinRemaining > 0) return;
                     const roomFolder = li.dataset.room;
                     const roomTitle = li.dataset.label;
 
@@ -1651,6 +1793,7 @@
                 userSlotArea.innerHTML = `<button type="button" class="logout-mini-btn" id="logoutMiniBtn">ထွက်ရန်</button>`;
                 document.getElementById('logoutMiniBtn').addEventListener('click', () => {
                     if (isSpinning || isLoadingRoom) return;
+                    stopAutoSpin();
                     stopRoomSound();
                     fadeOutAndHideWinGold();
                     if (socket && socket.readyState === WebSocket.OPEN) {
@@ -1682,6 +1825,7 @@
             winOverlay.style.display = 'none';
             ruleOverlay.style.display = 'none';
             loaderOverlay.style.display = 'none';
+            autoSpinOverlay.style.display = 'none';
             lobbyContainer.style.display = 'flex';
             gameContainer.style.display = 'none';
             syncLayoutMode();
@@ -1701,7 +1845,6 @@
             winOverlay.style.display = 'none';
         });
 
-        // Open / Close Game Rule Modal
         openRuleBtn.addEventListener('click', () => {
             ruleOverlay.style.display = 'flex';
         });
@@ -1712,6 +1855,7 @@
 
         async function enterRoom(roomFolder, roomTitle) {
             if (isLoadingRoom) return;
+            stopAutoSpin();
             clearWinningHighlights();
             await downloadRoomAssetsWithProgress(roomFolder, roomTitle);
 
@@ -1722,6 +1866,7 @@
             lobbyContainer.style.display = 'none';
             gameContainer.style.display = 'flex';
             syncLayoutMode();
+            updateSpinButtonUI();
             messageEl.className = 'message';
             messageEl.innerHTML = '<span>💡</span> ကံစမ်းရန် SPIN ကိုနှိပ်ပါ!';
             loadInitialRoomAssets();
@@ -1729,6 +1874,7 @@
 
         backLobbyBtn.addEventListener('click', () => {
             if (isSpinning || isLoadingRoom) return;
+            stopAutoSpin();
             stopRoomSound();
             fadeOutAndHideWinGold();
             clearWinningHighlights();
@@ -1749,6 +1895,7 @@
         }
 
         alertOkBtn.addEventListener('click', () => {
+            stopAutoSpin();
             alertOverlay.style.display = 'none';
             isLoggedIn = false;
             currentUsername = "";
@@ -1767,6 +1914,7 @@
         });
 
         function resetGameState() {
+            stopAutoSpin();
             stopRoomSound();
             fadeOutAndHideWinGold();
             isSpinning = false;
@@ -1787,6 +1935,7 @@
                 spinTimeout = null;
             }
             clearWinningHighlights();
+            updateSpinButtonUI();
         }
 
         function setLoginLoading(isLoading) {
@@ -1956,7 +2105,7 @@
         }
 
         minusBtn.addEventListener('click', () => {
-            if (isSpinning) return;
+            if (isSpinning || autoSpinRemaining > 0) return;
             let currentVal = parseInt(betInput.value, 10) || 100;
             let idx = betSteps.length - 1;
             while (idx >= 0 && betSteps[idx] >= currentVal) idx--;
@@ -1965,7 +2114,7 @@
         });
 
         plusBtn.addEventListener('click', () => {
-            if (isSpinning) return;
+            if (isSpinning || autoSpinRemaining > 0) return;
             let currentVal = parseInt(betInput.value, 10) || 100;
             let idx = 0;
             while (idx < betSteps.length && betSteps[idx] <= currentVal) idx++;
@@ -2004,36 +2153,75 @@
             };
         }
 
-        spinBtn.addEventListener('click', () => {
-            if (isSpinning) return;
+        function updateSpinButtonUI() {
+            if (autoSpinRemaining > 0) {
+                spinBtn.textContent = `STOP (${autoSpinRemaining})`;
+                spinBtn.classList.add('auto-active');
+                spinBtn.disabled = false;
+            } else {
+                spinBtn.textContent = 'SPIN';
+                spinBtn.classList.remove('auto-active');
+                spinBtn.disabled = isSpinning;
+            }
+        }
 
+        function stopAutoSpin() {
+            autoSpinRemaining = 0;
+            if (autoSpinNextTimer) {
+                clearTimeout(autoSpinNextTimer);
+                autoSpinNextTimer = null;
+            }
+            updateSpinButtonUI();
+        }
+
+        function clearLongPressTimer() {
+            if (longPressTimer) {
+                clearTimeout(longPressTimer);
+                longPressTimer = null;
+            }
+        }
+
+        function validateBetBeforeSpin() {
             const rawVal = betInput.value.trim();
             if (!rawVal || checkDecimal(rawVal)) {
                 messageEl.className = 'message error';
                 messageEl.innerHTML = '⚠️ ဒသမဂဏန်း ထည့်၍မရပါ!';
-                return;
+                return null;
             }
 
-            activeBetAmount = parseInt(rawVal, 10);
-            if (isNaN(activeBetAmount) || activeBetAmount < 100 || activeBetAmount > score) {
+            const betAmt = parseInt(rawVal, 10);
+            if (isNaN(betAmt) || betAmt < 100 || betAmt > score) {
                 messageEl.className = 'message error';
                 messageEl.innerHTML = '⚠️ လောင်းကြေး ပမာဏမမှန်ကန်ပါ!';
-                return;
+                return null;
             }
 
             if (!socket || socket.readyState !== WebSocket.OPEN) {
                 alertMessage.textContent = '⚠️ Server သို့ ချိတ်ဆက်မထားပါ!';
                 alertOverlay.style.display = 'flex';
+                return null;
+            }
+
+            return betAmt;
+        }
+
+        function executeSingleSpin() {
+            if (isSpinning) return;
+
+            const validBet = validateBetBeforeSpin();
+            if (!validBet) {
+                stopAutoSpin();
                 return;
             }
 
+            activeBetAmount = validBet;
             previousScore = score;
 
             isSpinning = true;
-            spinBtn.disabled = true;
             minusBtn.disabled = true;
             plusBtn.disabled = true;
             betInput.disabled = true;
+            updateSpinButtonUI();
 
             clearWinningHighlights();
             fadeOutAndHideWinGold();
@@ -2043,7 +2231,9 @@
             }
             
             messageEl.className = 'message';
-            messageEl.textContent = 'လှည့်နေသည်...';
+            messageEl.textContent = autoSpinRemaining > 0
+                ? `Auto Spin လှည့်နေသည် (ကျန် ${autoSpinRemaining})...`
+                : 'လှည့်နေသည်...';
 
             const spinPayload = `spin_${currentUsername}@${currentPassword}_${activeBetAmount}`;
             socket.send(spinPayload);
@@ -2068,6 +2258,7 @@
             if (spinTimeout) clearTimeout(spinTimeout);
             spinTimeout = setTimeout(() => {
                 if (isSpinning) {
+                    stopAutoSpin();
                     if (spinInterval) {
                         clearInterval(spinInterval);
                         spinInterval = null;
@@ -2086,8 +2277,93 @@
                     }
                 }
             }, 10000);
+        }
+
+        function scheduleNextAutoSpinIfNeeded() {
+            if (autoSpinRemaining <= 0) {
+                updateSpinButtonUI();
+                minusBtn.disabled = false;
+                plusBtn.disabled = false;
+                betInput.disabled = false;
+                return;
+            }
+
+            if (score < 100 || (parseInt(betInput.value, 10) || 100) > score) {
+                stopAutoSpin();
+                minusBtn.disabled = false;
+                plusBtn.disabled = false;
+                betInput.disabled = false;
+                messageEl.className = 'message error';
+                messageEl.innerHTML = '⚠️ Gold မလုံလောက်သဖြင့် Auto Spin ရပ်သွားပါသည်။';
+                return;
+            }
+
+            updateSpinButtonUI();
+            autoSpinNextTimer = setTimeout(() => {
+                autoSpinNextTimer = null;
+                if (autoSpinRemaining > 0 && !isSpinning) {
+                    autoSpinRemaining--;
+                    updateSpinButtonUI();
+                    executeSingleSpin();
+                }
+            }, 650);
+        }
+
+        spinBtn.addEventListener('pointerdown', () => {
+            if (isSpinning || autoSpinRemaining > 0) return;
+            longPressTriggered = false;
+            clearLongPressTimer();
+            longPressTimer = setTimeout(() => {
+                longPressTriggered = true;
+                if (!isSpinning && autoSpinRemaining === 0) {
+                    autoSpinOverlay.style.display = 'flex';
+                }
+            }, 450);
         });
-        
+
+        spinBtn.addEventListener('pointerup', clearLongPressTimer);
+        spinBtn.addEventListener('pointerleave', clearLongPressTimer);
+        spinBtn.addEventListener('pointercancel', clearLongPressTimer);
+
+        spinBtn.addEventListener('click', () => {
+            clearLongPressTimer();
+            if (longPressTriggered) {
+                longPressTriggered = false;
+                return;
+            }
+
+            if (autoSpinRemaining > 0) {
+                stopAutoSpin();
+                if (!isSpinning) {
+                    minusBtn.disabled = false;
+                    plusBtn.disabled = false;
+                    betInput.disabled = false;
+                }
+                return;
+            }
+
+            executeSingleSpin();
+        });
+
+        document.querySelectorAll('.auto-count-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const count = parseInt(btn.getAttribute('data-auto-count'), 10);
+                autoSpinOverlay.style.display = 'none';
+                if (!count || isSpinning) return;
+
+                const validBet = validateBetBeforeSpin();
+                if (!validBet) return;
+
+                autoSpinRemaining = count - 1;
+                updateSpinButtonUI();
+                executeSingleSpin();
+            });
+        });
+
+        autoCancelBtn.addEventListener('click', () => {
+            autoSpinOverlay.style.display = 'none';
+        });
+
         function handleServerSpinResponse(response) {
             const parts = response.split('_');
             if (parts.length >= 3) {
@@ -2170,18 +2446,21 @@
                             messageEl.innerHTML = `🎉 ${winningLines} လိုင်းတူပြီး ${winAmount} ပေါက်ပါသည်!`;
 
                             isSpinning = false;
-                            spinBtn.disabled = false;
-                            minusBtn.disabled = false;
-                            plusBtn.disabled = false;
-                            betInput.disabled = false;
+                            updateSpinButtonUI();
 
                             if (has20xOrAbove) {
+                                stopAutoSpin();
+                                minusBtn.disabled = false;
+                                plusBtn.disabled = false;
+                                betInput.disabled = false;
                                 setTimeout(() => {
                                     winAmountText.innerHTML = `🎉 ${winAmount} ပေါက်ပါသည်!`;
                                     winOverlay.style.display = 'flex';
                                     triggerWinGoldRain();
                                     playRoomSound(currentRoom, 'win.mp3', { loop: false });
                                 }, 800);
+                            } else {
+                                scheduleNextAutoSpinIfNeeded();
                             }
                         }, multStopDelay);
                     } else {
@@ -2203,10 +2482,8 @@
                         messageEl.innerHTML = '<span>😢</span> မထိပါဘူး၊ ထပ်ကြိုးစားပါ!';
 
                         isSpinning = false;
-                        spinBtn.disabled = false;
-                        minusBtn.disabled = false;
-                        plusBtn.disabled = false;
-                        betInput.disabled = false;
+                        updateSpinButtonUI();
+                        scheduleNextAutoSpinIfNeeded();
                     }
                 }, 1000);
             }
