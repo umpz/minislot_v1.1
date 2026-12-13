@@ -59,7 +59,7 @@
             }
         }
 
-        /* --- Win Box Falling Gold Layer (Above Win Box, 3s Fade Out or Tap Dismiss) --- */
+        /* --- Win Box Falling Gold Layer (80% Opacity for 15s, Then Fade Out) --- */
         .win-gold-layer {
             position: fixed;
             inset: 0;
@@ -68,8 +68,8 @@
             overflow: hidden;
             z-index: 195;
             display: none;
-            opacity: 1;
-            transition: opacity 0.45s ease-out;
+            opacity: 0.8;
+            transition: opacity 0.65s ease-out;
             pointer-events: auto;
             touch-action: manipulation;
         }
@@ -459,7 +459,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             box-shadow: 0 0 20px rgba(255, 204, 0, 0.35);
             text-align: center;
         }
@@ -468,11 +468,6 @@
             color: #FFCC00;
             font-size: 1.15rem;
             font-weight: bold;
-        }
-
-        .loader-status {
-            color: #dddddd;
-            font-size: 0.88rem;
         }
 
         .progress-track {
@@ -494,7 +489,7 @@
 
         .progress-percent {
             color: #FFCC00;
-            font-size: 0.98rem;
+            font-size: 1rem;
             font-weight: bold;
         }
 
@@ -1232,7 +1227,6 @@
     <div class="loader-overlay" id="loaderOverlay">
         <div class="loader-box">
             <div class="loader-room-title" id="loaderRoomTitle">ROOM 1</div>
-            <div class="loader-status" id="loaderStatus">Room data ဒေါင်းလုဒ်ဆွဲနေသည်...</div>
             <div class="progress-track">
                 <div class="progress-fill" id="progressFill"></div>
             </div>
@@ -1279,7 +1273,7 @@
             <div class="rule-title">ဂိမ်းစည်းမျဉ်း / အကြောင်း</div>
             <div class="rule-content">
                 <p>• လောင်းကြေး (- / +) ကို သတ်မှတ်ပြီး <b>SPIN</b> ကို နှိပ်၍ ကစားနိုင်ပါသည်။ (ဖိထားလျှင် Auto Spin ရွေးနိုင်ပါသည်)</p>
-                <p>• သတ်မှတ်လိုင်း (၃ တန်း သို့မဟုတ် ထောင့်ဖြတ်) တွင် ပုံ ၃ ပုံ တူညီပါက 10%, 20%, 50%, 100%, 120% အနိုင်ရရှိပါမည်။</p>
+                <p>• သတ်မှတ်လိုင်း (၃ တန်း သို့မဟုတ် ထောင့်ဖြတ်) တွင် ပုံ ၃ ပုံ တူညီပါက 10%, 20%, 50%, 100%, 200% အနိုင်ရရှိပါမည်။</p>
                 <p>• ညာဘက် ဆတိုး အလိုက် အနိုင်ရငွေကို တွက်ချက်ပေးပါမည်။</p>
             </div>
             <button type="button" class="rule-ok-btn" id="ruleOkBtn">အိုကေ</button>
@@ -1369,7 +1363,6 @@
 
         const loaderOverlay = document.getElementById('loaderOverlay');
         const loaderRoomTitle = document.getElementById('loaderRoomTitle');
-        const loaderStatus = document.getElementById('loaderStatus');
         const progressFill = document.getElementById('progressFill');
         const progressPercent = document.getElementById('progressPercent');
 
@@ -1446,7 +1439,7 @@
                 winGoldLayer.style.display = 'none';
                 winGoldLayer.classList.remove('fading-out');
                 winGoldLayer.innerHTML = '';
-            }, 450);
+            }, 650);
         }
 
         function triggerWinGoldRain() {
@@ -1454,6 +1447,7 @@
             clearWinGoldTimers();
             winGoldLayer.innerHTML = '';
             winGoldLayer.classList.remove('fading-out');
+            winGoldLayer.style.opacity = '0.8';
             winGoldLayer.style.display = 'block';
 
             const count = 24;
@@ -1467,14 +1461,11 @@
                 const leftPercent = ((i * 37) % 94) + 2;
                 const duration = 2.2 + (i % 6) * 0.45;
                 const delay = -((i * 0.25) % duration);
-                const blurPx = 0.6 + (i % 4) * 0.53;
-                const opacity = (0.35 + (i % 4) * 0.12).toFixed(2);
 
                 img.style.width = `${size}px`;
                 img.style.height = `${size}px`;
                 img.style.left = `${leftPercent}%`;
-                img.style.filter = `blur(${blurPx.toFixed(1)}px)`;
-                img.style.opacity = opacity;
+                img.style.opacity = '0.8';
                 img.style.animationDuration = `${duration}s`;
                 img.style.animationDelay = `${delay}s`;
 
@@ -1723,13 +1714,10 @@
             });
         }
 
-        function setProgressUI(percent, statusText) {
+        function setProgressUI(percent) {
             const clamped = Math.max(0, Math.min(100, Math.round(percent)));
             progressFill.style.width = `${clamped}%`;
             progressPercent.textContent = `${clamped}%`;
-            if (statusText) {
-                loaderStatus.textContent = statusText;
-            }
         }
 
         async function downloadRoomAssetsWithProgress(roomFolder, roomTitle) {
@@ -1739,7 +1727,7 @@
 
             isLoadingRoom = true;
             loaderRoomTitle.textContent = roomTitle;
-            setProgressUI(0, 'Room data စစ်ဆေးနေသည်...');
+            setProgressUI(0);
             loaderOverlay.style.display = 'flex';
 
             const total = roomAssetManifest.length;
@@ -1747,8 +1735,6 @@
 
             for (const fileName of roomAssetManifest) {
                 const url = `rooms/${roomFolder}/${fileName}`;
-                setProgressUI((completed / total) * 100, `ဒေါင်းလုဒ်ဆွဲနေသည်: ${fileName}`);
-
                 try {
                     const res = await fetch(url, { cache: 'default' });
                     if (res.ok && fileName.endsWith('.png')) {
@@ -1765,11 +1751,11 @@
                 } catch (_) {}
 
                 completed++;
-                setProgressUI((completed / total) * 100, `ဒေါင်းလုဒ်ပြီးစီးမှု (${completed}/${total})`);
+                setProgressUI((completed / total) * 100);
             }
 
             loadedRoomsCache.add(roomFolder);
-            setProgressUI(100, 'ဒေါင်းလုဒ် ပြီးပါပြီ!');
+            setProgressUI(100);
             await new Promise(resolve => setTimeout(resolve, 180));
 
             loaderOverlay.style.display = 'none';
