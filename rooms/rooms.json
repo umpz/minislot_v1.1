@@ -1,0 +1,10 @@
+[
+  { "folder": "kingtreasure1", "label": "KING TREASURE 1", "name": "King Treasure 1" },
+  { "folder": "kingtreasure2", "label": "KING TREASURE 2", "name": "King Treasure 2" },
+  { "folder": "hiddengold1", "label": "HIDDEN GOLD 1", "name": "Hidden Gold 1" },
+  { "folder": "hiddengold2", "label": "HIDDEN GOLD 2", "name": "Hidden Goldv2" },
+  { "folder": "hiddengold3", "label": "HIDDEN GOLD 3", "name": "Hidden Gold 3" },
+  { "folder": "fruitloop1", "label": "FRUIT LOOP 1", "name": "Fruit Loop 1" },
+  { "folder": "fruitloop2", "label": "FRUIT LOOP 2", "name": "Fruit Loop 2" },
+  { "folder": "fruitloop3", "label": "FRUIT LOOP 3", "name": "Fruit Loop 3" }
+]
