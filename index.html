@@ -59,8 +59,52 @@
             }
         }
 
+        /* --- Win Box Falling Gold Layer (Above Win Box, 3s Fade Out or Tap Dismiss) --- */
+        .win-gold-layer {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 195;
+            display: none;
+            opacity: 1;
+            transition: opacity 0.45s ease-out;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        .win-gold-layer.fading-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .win-falling-gold {
+            position: absolute;
+            top: -12%;
+            object-fit: contain;
+            pointer-events: none;
+            user-select: none;
+            will-change: transform;
+            animation-name: winGoldFall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes winGoldFall {
+            0% {
+                transform: translate3d(0, -14vh, 0) rotate(0deg);
+            }
+            50% {
+                transform: translate3d(12px, 50vh, 0) rotate(180deg);
+            }
+            100% {
+                transform: translate3d(-10px, 114vh, 0) rotate(360deg);
+            }
+        }
+
         /* Ensure all foreground UI sits cleanly above the falling gold background */
-        body > :not(.gold-bg-layer):not(.loader-overlay):not(.login-overlay):not(.win-overlay):not(.rule-overlay):not(.alert-overlay) {
+        body > :not(.gold-bg-layer):not(.win-gold-layer):not(.loader-overlay):not(.login-overlay):not(.win-overlay):not(.rule-overlay):not(.alert-overlay) {
             position: relative;
             z-index: 1;
         }
@@ -1040,6 +1084,9 @@
     <!-- Background Falling Gold Layer (Light Blur) -->
     <div class="gold-bg-layer" id="goldBgLayer" aria-hidden="true"></div>
 
+    <!-- Win Box Falling Gold Layer -->
+    <div class="win-gold-layer" id="winGoldLayer" aria-hidden="true"></div>
+
     <!-- 1. Top User + Gold Box -->
     <div class="unified-width top-nav">
         <div class="user-banner">
@@ -1193,6 +1240,7 @@
 
     <script>
         const goldBgLayer = document.getElementById('goldBgLayer');
+        const winGoldLayer = document.getElementById('winGoldLayer');
         const userLeftArea = document.getElementById('userLeftArea');
         const userSlotArea = document.getElementById('userSlotArea');
         const lobbyContainer = document.getElementById('lobbyContainer');
@@ -1239,6 +1287,11 @@
         let currentRoom = null;
         let pendingRoom = null;
         let isLoadingRoom = false;
+        let currentAudio = null;
+        let soundStopTimer = null;
+        let multSpinInterval = null;
+        let winGoldFadeTimer = null;
+        let winGoldRemoveTimer = null;
 
         let score = 0;
         let previousScore = 0;
@@ -1246,6 +1299,111 @@
         let spinInterval = null;
         let spinTimeout = null;
         let activeBetAmount = 100;
+
+        function clearWinGoldTimers() {
+            if (winGoldFadeTimer) {
+                clearTimeout(winGoldFadeTimer);
+                winGoldFadeTimer = null;
+            }
+            if (winGoldRemoveTimer) {
+                clearTimeout(winGoldRemoveTimer);
+                winGoldRemoveTimer = null;
+            }
+        }
+
+        function fadeOutAndHideWinGold() {
+            clearWinGoldTimers();
+            if (!winGoldLayer || winGoldLayer.style.display === 'none') return;
+            winGoldLayer.classList.add('fading-out');
+            winGoldRemoveTimer = setTimeout(() => {
+                winGoldLayer.style.display = 'none';
+                winGoldLayer.classList.remove('fading-out');
+                winGoldLayer.innerHTML = '';
+            }, 450);
+        }
+
+        function triggerWinGoldRain() {
+            if (!winGoldLayer) return;
+            clearWinGoldTimers();
+            winGoldLayer.innerHTML = '';
+            winGoldLayer.classList.remove('fading-out');
+            winGoldLayer.style.display = 'block';
+
+            const count = 24;
+            for (let i = 0; i < count; i++) {
+                const img = document.createElement('img');
+                img.src = 'images/gold.png';
+                img.alt = '';
+                img.className = 'win-falling-gold';
+
+                const size = 22 + (i % 5) * 8; // 22px .. 54px
+                const leftPercent = ((i * 37) % 94) + 2;
+                const duration = 2.2 + (i % 6) * 0.45; // 2.2s .. 4.45s
+                const delay = -((i * 0.25) % duration);
+                const blurPx = 0.6 + (i % 4) * 0.53; // 0.6px .. 2.19px (subtle blur)
+                const opacity = (0.35 + (i % 4) * 0.12).toFixed(2);
+
+                img.style.width = `${size}px`;
+                img.style.height = `${size}px`;
+                img.style.left = `${leftPercent}%`;
+                img.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+                img.style.opacity = opacity;
+                img.style.animationDuration = `${duration}s`;
+                img.style.animationDelay = `${delay}s`;
+
+                winGoldLayer.appendChild(img);
+            }
+
+            winGoldFadeTimer = setTimeout(() => {
+                fadeOutAndHideWinGold();
+            }, 15000);
+        }
+
+        if (winGoldLayer) {
+            winGoldLayer.addEventListener('pointerdown', () => {
+                fadeOutAndHideWinGold();
+            });
+            winGoldLayer.addEventListener('click', () => {
+                fadeOutAndHideWinGold();
+            });
+        }
+
+        function stopRoomSound() {
+            if (soundStopTimer) {
+                clearTimeout(soundStopTimer);
+                soundStopTimer = null;
+            }
+            if (currentAudio) {
+                try {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                    currentAudio.loop = false;
+                } catch (_) {}
+                currentAudio = null;
+            }
+        }
+
+        function playRoomSound(roomFolder, fileName, { loop = false, durationMs = 0 } = {}) {
+            stopRoomSound();
+            if (!roomFolder || !fileName) return;
+            try {
+                const audio = new Audio(`rooms/${roomFolder}/${fileName}`);
+                audio.loop = Boolean(loop);
+                audio.currentTime = 0;
+                currentAudio = audio;
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {});
+                }
+                if (durationMs > 0) {
+                    soundStopTimer = setTimeout(() => {
+                        if (currentAudio === audio) {
+                            stopRoomSound();
+                        }
+                    }, durationMs);
+                }
+            } catch (_) {}
+        }
 
         function initFallingGoldBackground() {
             if (!goldBgLayer) return;
@@ -1284,7 +1442,8 @@
             'i.png',
             '1.png', '2.png', '3.png', '4.png', '5.png',
             '1x.png', '2x.png', '5x.png', '10x.png',
-            '20x.png', '50x.png', '100x.png', '500x.png'
+            '20x.png', '50x.png', '100x.png', '500x.png',
+            'spin.mp3', 'win.mp3'
         ];
 
         const loadedRoomsCache = new Set();
@@ -1296,7 +1455,7 @@
         }
 
         async function checkRoomExists(folderName) {
-            const probeUrl = `images/${folderName}/i.png`;
+            const probeUrl = `rooms/${folderName}/i.png`;
             try {
                 const res = await fetch(probeUrl, { cache: 'default' });
                 if (!res.ok) return false;
@@ -1308,19 +1467,64 @@
             }
         }
 
+        function formatRoomLabel(folderName) {
+            const match = /^room_(\d+)$/i.exec(folderName);
+            if (match) {
+                return `ROOM ${match[1]}`;
+            }
+            return folderName.replace(/_/g, ' ').toUpperCase();
+        }
+
+        function formatRoomName(folderName) {
+            const match = /^room_(\d+)$/i.exec(folderName);
+            if (match) {
+                return `Room ${match[1]}`;
+            }
+            return folderName
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, c => c.toUpperCase());
+        }
+
         async function discoverAndRenderRooms() {
             roomListEl.innerHTML = '';
             const foundRooms = [];
 
-            for (let n = 1; n <= MAX_SCAN_ROOMS; n++) {
-                const folder = `room_${n}`;
-                const exists = await checkRoomExists(folder);
-                if (exists) {
-                    foundRooms.push({
-                        folder,
-                        label: `ROOM ${n}`,
-                        name: `Room ${n}`
-                    });
+            try {
+                const manifestRes = await fetch('rooms/rooms.json', { cache: 'no-store' });
+                if (manifestRes.ok) {
+                    const list = await manifestRes.json();
+                    if (Array.isArray(list)) {
+                        for (const item of list) {
+                            const folder = typeof item === 'string' ? item.trim() : (item && item.folder ? String(item.folder).trim() : '');
+                            if (!folder) continue;
+                            const exists = await checkRoomExists(folder);
+                            if (exists) {
+                                const label = (typeof item === 'object' && item.label)
+                                    ? String(item.label)
+                                    : formatRoomLabel(folder);
+                                const name = (typeof item === 'object' && item.name)
+                                    ? String(item.name)
+                                    : formatRoomName(folder);
+                                foundRooms.push({ folder, label, name });
+                            }
+                        }
+                    }
+                }
+            } catch (_) {
+                // Fallback to numeric scan if rooms/rooms.json is missing or invalid
+            }
+
+            if (foundRooms.length === 0) {
+                for (let n = 1; n <= MAX_SCAN_ROOMS; n++) {
+                    const folder = `room_${n}`;
+                    const exists = await checkRoomExists(folder);
+                    if (exists) {
+                        foundRooms.push({
+                            folder,
+                            label: `ROOM ${n}`,
+                            name: `Room ${n}`
+                        });
+                    }
                 }
             }
 
@@ -1335,7 +1539,7 @@
                 li.dataset.room = room.folder;
                 li.dataset.label = room.label;
                 li.innerHTML = `
-                    <img class="room-thumb" src="images/${room.folder}/i.png" alt="${room.name}">
+                    <img class="room-thumb" src="rooms/${room.folder}/i.png" alt="${room.name}">
                     <span class="room-name">${room.name}</span>
                 `;
 
@@ -1364,8 +1568,8 @@
         }
 
         function updateTopShowcaseImages(roomFolder) {
-            const symPath = roomFolder ? `images/${roomFolder}/5.png` : 'images/5.png';
-            const multPath = roomFolder ? `images/${roomFolder}/500x.png` : 'images/500x.png';
+            const symPath = roomFolder ? `rooms/${roomFolder}/5.png` : 'images/5.png';
+            const multPath = roomFolder ? `rooms/${roomFolder}/500x.png` : 'images/500x.png';
 
             document.querySelectorAll('.showcase-5').forEach(img => {
                 img.src = symPath;
@@ -1400,12 +1604,12 @@
             let completed = 0;
 
             for (const fileName of roomAssetManifest) {
-                const url = `images/${roomFolder}/${fileName}`;
+                const url = `rooms/${roomFolder}/${fileName}`;
                 setProgressUI((completed / total) * 100, `ဒေါင်းလုဒ်ဆွဲနေသည်: ${fileName}`);
 
                 try {
                     const res = await fetch(url, { cache: 'default' });
-                    if (res.ok) {
+                    if (res.ok && fileName.endsWith('.png')) {
                         const blob = await res.blob();
                         if (typeof createImageBitmap === 'function') {
                             try {
@@ -1447,6 +1651,8 @@
                 userSlotArea.innerHTML = `<button type="button" class="logout-mini-btn" id="logoutMiniBtn">ထွက်ရန်</button>`;
                 document.getElementById('logoutMiniBtn').addEventListener('click', () => {
                     if (isSpinning || isLoadingRoom) return;
+                    stopRoomSound();
+                    fadeOutAndHideWinGold();
                     if (socket && socket.readyState === WebSocket.OPEN) {
                         socket.close();
                     }
@@ -1491,6 +1697,7 @@
         });
 
         winOkBtn.addEventListener('click', () => {
+            fadeOutAndHideWinGold();
             winOverlay.style.display = 'none';
         });
 
@@ -1522,6 +1729,8 @@
 
         backLobbyBtn.addEventListener('click', () => {
             if (isSpinning || isLoadingRoom) return;
+            stopRoomSound();
+            fadeOutAndHideWinGold();
             clearWinningHighlights();
             currentRoom = null;
             updateTopShowcaseImages(null);
@@ -1558,6 +1767,8 @@
         });
 
         function resetGameState() {
+            stopRoomSound();
+            fadeOutAndHideWinGold();
             isSpinning = false;
             spinBtn.disabled = false;
             minusBtn.disabled = false;
@@ -1566,6 +1777,10 @@
             if (spinInterval) {
                 clearInterval(spinInterval);
                 spinInterval = null;
+            }
+            if (multSpinInterval) {
+                clearInterval(multSpinInterval);
+                multSpinInterval = null;
             }
             if (spinTimeout) {
                 clearTimeout(spinTimeout);
@@ -1619,7 +1834,7 @@
             startBgCountdown();
 
             try {
-                socket = new WebSocket('wss://yoyo-appease-quickstep.ngrok-free.dev');
+                socket = new WebSocket('ws://127.0.0.1:7799');
 
                 socket.onopen = () => {
                     currentUsername = username;
@@ -1720,7 +1935,7 @@
         const plusBtn = document.getElementById('plusBtn');
 
         function getRoomAssetPath(fileName) {
-            return `images/${currentRoom}/${fileName}`;
+            return `rooms/${currentRoom}/${fileName}`;
         }
 
         function renderSymbol(cell, key) {
@@ -1821,6 +2036,11 @@
             betInput.disabled = true;
 
             clearWinningHighlights();
+            fadeOutAndHideWinGold();
+            if (multSpinInterval) {
+                clearInterval(multSpinInterval);
+                multSpinInterval = null;
+            }
             
             messageEl.className = 'message';
             messageEl.textContent = 'လှည့်နေသည်...';
@@ -1832,6 +2052,7 @@
             const multKeys = Object.keys(multiplierMap);
             cells.forEach(cell => cell.classList.add('spinning'));
             multCells.forEach(m => m.classList.add('spinning'));
+            playRoomSound(currentRoom, 'spin.mp3', { loop: false });
 
             spinInterval = setInterval(() => {
                 cells.forEach(cell => {
@@ -1851,6 +2072,11 @@
                         clearInterval(spinInterval);
                         spinInterval = null;
                     }
+                    if (multSpinInterval) {
+                        clearInterval(multSpinInterval);
+                        multSpinInterval = null;
+                    }
+                    stopRoomSound();
                     clearWinningHighlights();
 
                     alertMessage.textContent = '⚠️ Connection Timeout!';
@@ -1896,15 +2122,36 @@
                             cells[idx].classList.add('winning');
                         });
 
+                        const rowMults = [];
+                        for (let j = 0; j < multCells.length; j++) {
+                            const multChar = gridString.charAt(9 + j);
+                            const multNum = multiplierMap[multChar] || 1;
+                            rowMults.push(multNum);
+                        }
+
+                        const has20xOrAbove = winningMultIndices.some(mIdx => (rowMults[mIdx] || 0) >= 20);
+                        const multStopDelay = has20xOrAbove ? 1800 : 900;
+
+                        const multKeys = Object.keys(multiplierMap);
+                        multCells.forEach(m => m.classList.add('spinning'));
+                        multSpinInterval = setInterval(() => {
+                            multCells.forEach(m => {
+                                const randomMultKey = multKeys[Math.floor(Math.random() * multKeys.length)];
+                                renderMultiplier(m, multiplierMap[randomMultKey]);
+                            });
+                        }, 100);
+
                         setTimeout(() => {
+                            if (multSpinInterval) {
+                                clearInterval(multSpinInterval);
+                                multSpinInterval = null;
+                            }
+                            stopRoomSound();
                             multCells.forEach(m => m.classList.remove('spinning'));
-                            const rowMults = [];
+
                             for (let j = 0; j < multCells.length; j++) {
-                                const multChar = gridString.charAt(9 + j);
-                                const multNum = multiplierMap[multChar] || 1;
-                                rowMults.push(multNum);
                                 if (multCells[j]) {
-                                    renderMultiplier(multCells[j], multNum);
+                                    renderMultiplier(multCells[j], rowMults[j]);
                                 }
                             }
                             winningMultIndices.forEach(mIdx => {
@@ -1922,22 +2169,23 @@
                             messageEl.className = 'message win';
                             messageEl.innerHTML = `🎉 ${winningLines} လိုင်းတူပြီး ${winAmount} ပေါက်ပါသည်!`;
 
-                            const has20xOrAbove = winningMultIndices.some(mIdx => (rowMults[mIdx] || 0) >= 20);
+                            isSpinning = false;
+                            spinBtn.disabled = false;
+                            minusBtn.disabled = false;
+                            plusBtn.disabled = false;
+                            betInput.disabled = false;
 
-                            setTimeout(() => {
-                                if (has20xOrAbove) {
+                            if (has20xOrAbove) {
+                                setTimeout(() => {
                                     winAmountText.innerHTML = `🎉 ${winAmount} ပေါက်ပါသည်!`;
                                     winOverlay.style.display = 'flex';
-                                }
-
-                                isSpinning = false;
-                                spinBtn.disabled = false;
-                                minusBtn.disabled = false;
-                                plusBtn.disabled = false;
-                                betInput.disabled = false;
-                            }, 450);
-                        }, 800);
+                                    triggerWinGoldRain();
+                                    playRoomSound(currentRoom, 'win.mp3', { loop: false });
+                                }, 800);
+                            }
+                        }, multStopDelay);
                     } else {
+                        stopRoomSound();
                         multCells.forEach(m => m.classList.remove('spinning'));
                         for (let j = 0; j < multCells.length; j++) {
                             const multChar = gridString.charAt(9 + j);
@@ -1965,4 +2213,4 @@
         }
     </script>
 </body>
-        </html>
+</html>
