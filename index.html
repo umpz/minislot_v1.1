@@ -1198,20 +1198,20 @@
         <div class="header-bar">
             <a href="https://t.me/JellySue" target="_blank" class="wallet-btn">💰 ငွေသွင်းငွေထုတ်</a>
             <div class="score-display">
-                <img src="images/gold.png" alt="Gold" class="gold-img">
+                <img src="default/gold.png" alt="Gold" class="gold-img">
                 <span id="score">0</span>
             </div>
         </div>
     </div>
 
-    <!-- 2. Stacked Below: Persistent Showcase Animation Box -->
+    <!-- 2. Stacked Below: Persistent Showcase Animation Box (Default Only) -->
     <div class="unified-width top-showcase-row">
         <div class="showcase-cells">
-            <div class="showcase-cell show-anim-1"><img class="showcase-5" src="images/5.png" alt="5"></div>
-            <div class="showcase-cell show-anim-2"><img class="showcase-5" src="images/5.png" alt="5"></div>
-            <div class="showcase-cell show-anim-3"><img class="showcase-5" src="images/5.png" alt="5"></div>
+            <div class="showcase-cell show-anim-1"><img class="showcase-5" src="default/5.png" alt="5"></div>
+            <div class="showcase-cell show-anim-2"><img class="showcase-5" src="default/5.png" alt="5"></div>
+            <div class="showcase-cell show-anim-3"><img class="showcase-5" src="default/5.png" alt="5"></div>
         </div>
-        <div class="showcase-mult-box show-anim-mult"><img class="showcase-mult" src="images/500x.png" alt="500x"></div>
+        <div class="showcase-mult-box show-anim-mult"><img class="showcase-mult" src="default/500x.png" alt="500x"></div>
     </div>
 
     <!-- Room Selection Lobby (Larger Room Cards) -->
@@ -1350,6 +1350,8 @@
     </div>
 
     <script>
+        const DEFAULT_FOLDER = 'default';
+
         const goldBgLayer = document.getElementById('goldBgLayer');
         const winGoldLayer = document.getElementById('winGoldLayer');
         const userLeftArea = document.getElementById('userLeftArea');
@@ -1406,7 +1408,10 @@
         let winGoldFadeTimer = null;
         let winGoldRemoveTimer = null;
 
-        const roomAudioCache = new Map();
+        const audioInstanceCache = new Map();
+        // Stores pre-resolved asset paths per room during download:
+        // key: `${roomFolder}:${fileName}` -> resolved URL string or null (when missing in both room & default)
+        const resolvedRoomAssets = new Map();
 
         let score = 0;
         let previousScore = 0;
@@ -1453,7 +1458,7 @@
             const count = 24;
             for (let i = 0; i < count; i++) {
                 const img = document.createElement('img');
-                img.src = 'images/gold.png';
+                img.src = `${DEFAULT_FOLDER}/gold.png`;
                 img.alt = '';
                 img.className = 'win-falling-gold';
 
@@ -1486,16 +1491,20 @@
             });
         }
 
-        function getCachedRoomAudio(roomFolder, fileName) {
-            const key = `${roomFolder}/${fileName}`;
-            let audio = roomAudioCache.get(key);
+        function createAudioElement(src) {
+            const audio = new Audio(src);
+            audio.preload = 'auto';
+            return audio;
+        }
+
+        function getOrCreateAudioBySrc(src) {
+            let audio = audioInstanceCache.get(src);
             if (!audio) {
-                audio = new Audio(`rooms/${roomFolder}/${fileName}`);
-                audio.preload = 'auto';
+                audio = createAudioElement(src);
                 audio.addEventListener('error', () => {
-                    roomAudioCache.delete(key);
+                    audioInstanceCache.delete(src);
                 });
-                roomAudioCache.set(key, audio);
+                audioInstanceCache.set(src, audio);
             }
             return audio;
         }
@@ -1515,28 +1524,49 @@
             }
         }
 
+        function getResolvedAsset(roomFolder, fileName) {
+            if (!fileName) return null;
+            const folderKey = roomFolder || DEFAULT_FOLDER;
+            const cacheKey = `${folderKey}:${fileName}`;
+            if (resolvedRoomAssets.has(cacheKey)) {
+                return resolvedRoomAssets.get(cacheKey);
+            }
+            return roomFolder ? `rooms/${roomFolder}/${fileName}` : `${DEFAULT_FOLDER}/${fileName}`;
+        }
+
         function playRoomSound(roomFolder, fileName, { loop = false, durationMs = 0 } = {}) {
             stopRoomSound();
-            if (!roomFolder || !fileName) return;
+            if (!fileName) return;
+
+            const resolvedSrc = getResolvedAsset(roomFolder, fileName);
+            if (!resolvedSrc) return;
+
             try {
-                const audio = getCachedRoomAudio(roomFolder, fileName);
+                const audio = getOrCreateAudioBySrc(resolvedSrc);
                 audio.loop = Boolean(loop);
                 try {
                     audio.currentTime = 0;
                 } catch (_) {}
                 currentAudio = audio;
 
-                const playPromise = audio.play();
-                if (playPromise && typeof playPromise.catch === 'function') {
-                    playPromise.catch(() => {});
-                }
+                const scheduleStop = () => {
+                    if (durationMs > 0) {
+                        if (soundStopTimer) clearTimeout(soundStopTimer);
+                        soundStopTimer = setTimeout(() => {
+                            if (currentAudio === audio) {
+                                stopRoomSound();
+                            }
+                        }, durationMs);
+                    }
+                };
 
-                if (durationMs > 0) {
-                    soundStopTimer = setTimeout(() => {
-                        if (currentAudio === audio) {
-                            stopRoomSound();
-                        }
-                    }, durationMs);
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        scheduleStop();
+                    }).catch(() => {});
+                } else {
+                    scheduleStop();
                 }
             } catch (_) {}
         }
@@ -1548,7 +1578,7 @@
             const count = 24;
             for (let i = 0; i < count; i++) {
                 const img = document.createElement('img');
-                img.src = 'images/gold.png';
+                img.src = `${DEFAULT_FOLDER}/gold.png`;
                 img.alt = '';
                 img.className = 'falling-gold';
 
@@ -1581,6 +1611,12 @@
             'spin.mp3', 'win.mp3'
         ];
 
+        const fallbackEligibleFiles = new Set([
+            '1x.png', '2x.png', '5x.png', '10x.png',
+            '20x.png', '50x.png', '100x.png', '500x.png',
+            'spin.mp3', 'win.mp3'
+        ]);
+
         const loadedRoomsCache = new Set();
 
         function syncLayoutMode() {
@@ -1589,17 +1625,23 @@
             lobbyBottomText.style.display = isGameVisible ? 'none' : 'block';
         }
 
-        async function checkRoomExists(folderName) {
-            const probeUrl = `rooms/${folderName}/i.png`;
+        async function probeAssetExists(url) {
             try {
-                const res = await fetch(probeUrl, { cache: 'default' });
-                if (!res.ok) return false;
+                const res = await fetch(url, { cache: 'default' });
+                if (!res.ok) return null;
                 const contentType = (res.headers.get('content-type') || '').toLowerCase();
-                if (contentType.includes('text/html')) return false;
-                return true;
+                if (contentType.includes('text/html')) return null;
+                const blob = await res.blob();
+                if (!blob || blob.size === 0) return null;
+                return blob;
             } catch (_) {
-                return false;
+                return null;
             }
+        }
+
+        async function checkRoomExists(folderName) {
+            const blob = await probeAssetExists(`rooms/${folderName}/i.png`);
+            return Boolean(blob);
         }
 
         function formatRoomLabel(folderName) {
@@ -1700,15 +1742,23 @@
             multCells.forEach(m => m.classList.remove('winning', 'spinning'));
         }
 
-        function updateTopShowcaseImages(roomFolder) {
-            const symPath = roomFolder ? `rooms/${roomFolder}/5.png` : 'images/5.png';
-            const multPath = roomFolder ? `rooms/${roomFolder}/500x.png` : 'images/500x.png';
+        function updateTopShowcaseImages() {
+            const symPath = `${DEFAULT_FOLDER}/5.png`;
+            const multPath = `${DEFAULT_FOLDER}/500x.png`;
 
             document.querySelectorAll('.showcase-5').forEach(img => {
+                img.onerror = function() {
+                    this.onerror = null;
+                    this.remove();
+                };
                 img.src = symPath;
                 img.alt = '5';
             });
             document.querySelectorAll('.showcase-mult').forEach(img => {
+                img.onerror = function() {
+                    this.onerror = null;
+                    this.remove();
+                };
                 img.src = multPath;
                 img.alt = '500x';
             });
@@ -1718,6 +1768,23 @@
             const clamped = Math.max(0, Math.min(100, Math.round(percent)));
             progressFill.style.width = `${clamped}%`;
             progressPercent.textContent = `${clamped}%`;
+        }
+
+        async function warmUpAssetBlob(blob, fileName, resolvedUrl) {
+            if (!blob) return;
+            if (fileName.endsWith('.png') && typeof createImageBitmap === 'function') {
+                try {
+                    const bitmap = await createImageBitmap(blob);
+                    if (bitmap && typeof bitmap.close === 'function') {
+                        bitmap.close();
+                    }
+                } catch (_) {}
+            } else if (fileName.endsWith('.mp3') && resolvedUrl) {
+                try {
+                    const audio = getOrCreateAudioBySrc(resolvedUrl);
+                    audio.load();
+                } catch (_) {}
+            }
         }
 
         async function downloadRoomAssetsWithProgress(roomFolder, roomTitle) {
@@ -1734,21 +1801,28 @@
             let completed = 0;
 
             for (const fileName of roomAssetManifest) {
-                const url = `rooms/${roomFolder}/${fileName}`;
-                try {
-                    const res = await fetch(url, { cache: 'default' });
-                    if (res.ok && fileName.endsWith('.png')) {
-                        const blob = await res.blob();
-                        if (typeof createImageBitmap === 'function') {
-                            try {
-                                const bitmap = await createImageBitmap(blob);
-                                if (bitmap && typeof bitmap.close === 'function') {
-                                    bitmap.close();
-                                }
-                            } catch (_) {}
-                        }
+                const roomUrl = `rooms/${roomFolder}/${fileName}`;
+                const defaultUrl = `${DEFAULT_FOLDER}/${fileName}`;
+                const cacheKey = `${roomFolder}:${fileName}`;
+
+                let chosenUrl = null;
+                let chosenBlob = await probeAssetExists(roomUrl);
+
+                if (chosenBlob) {
+                    chosenUrl = roomUrl;
+                } else if (fallbackEligibleFiles.has(fileName)) {
+                    const defaultBlob = await probeAssetExists(defaultUrl);
+                    if (defaultBlob) {
+                        chosenUrl = defaultUrl;
+                        chosenBlob = defaultBlob;
                     }
-                } catch (_) {}
+                }
+
+                if (fallbackEligibleFiles.has(fileName)) {
+                    resolvedRoomAssets.set(cacheKey, chosenUrl);
+                }
+
+                await warmUpAssetBlob(chosenBlob, fileName, chosenUrl);
 
                 completed++;
                 setProgressUI((completed / total) * 100);
@@ -1792,7 +1866,7 @@
                     score = 0;
                     scoreEl.textContent = score;
                     clearWinningHighlights();
-                    updateTopShowcaseImages(null);
+                    updateTopShowcaseImages();
                     gameContainer.style.display = 'none';
                     lobbyContainer.style.display = 'flex';
                     syncLayoutMode();
@@ -1815,14 +1889,14 @@
             lobbyContainer.style.display = 'flex';
             gameContainer.style.display = 'none';
             syncLayoutMode();
-            updateTopShowcaseImages(null);
+            updateTopShowcaseImages();
             renderUserSlot();
             discoverAndRenderRooms();
         });
 
         closeLoginBtn.addEventListener('click', () => {
             pendingRoom = null;
-            updateTopShowcaseImages(currentRoom);
+            updateTopShowcaseImages();
             loginOverlay.style.display = 'none';
         });
 
@@ -1846,7 +1920,7 @@
             await downloadRoomAssetsWithProgress(roomFolder, roomTitle);
 
             currentRoom = roomFolder;
-            updateTopShowcaseImages(roomFolder);
+            updateTopShowcaseImages();
             roomTitleEl.textContent = roomTitle;
             clearWinningHighlights();
             lobbyContainer.style.display = 'none';
@@ -1865,7 +1939,7 @@
             fadeOutAndHideWinGold();
             clearWinningHighlights();
             currentRoom = null;
-            updateTopShowcaseImages(null);
+            updateTopShowcaseImages();
             gameContainer.style.display = 'none';
             lobbyContainer.style.display = 'flex';
             syncLayoutMode();
@@ -2082,8 +2156,15 @@
 
         function renderMultiplier(multCell, multNum) {
             const fileName = multiplierImageFiles[multNum] || multiplierImageFiles[1];
-            const imgSrc = getRoomAssetPath(fileName);
-            multCell.innerHTML = `<img src="${imgSrc}" alt="${multNum}x">`;
+            const labelText = `${multNum}x`;
+            const resolvedSrc = getResolvedAsset(currentRoom, fileName);
+
+            if (!resolvedSrc) {
+                multCell.innerHTML = `<span>${labelText}</span>`;
+                return;
+            }
+
+            multCell.innerHTML = `<img src="${resolvedSrc}" alt="${labelText}">`;
         }
 
         function checkDecimal(val) {
